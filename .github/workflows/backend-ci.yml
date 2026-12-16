@@ -5,11 +5,15 @@ on:
     branches: [main, develop]
     paths:
       - "backend/**"
+      - "docker-compose.yml"
+      - ".env.example"
       - ".github/workflows/backend-ci.yml"
   push:
     branches: [main]
     paths:
       - "backend/**"
+      - "docker-compose.yml"
+      - ".env.example"
       - ".github/workflows/backend-ci.yml"
   workflow_dispatch:
 
@@ -89,3 +93,10 @@ jobs:
 
       - name: Build API image
         run: docker build --tag taskmanagement-api:ci .
+
+      # Catches a broken docker-compose.yml or .env.example (missing variable, bad syntax).
+      - name: Validate docker compose file
+        working-directory: .
+        run: |
+          cp .env.example .env
+          docker compose config --quiet

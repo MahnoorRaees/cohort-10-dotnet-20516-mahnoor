@@ -97,7 +97,8 @@ sequenceDiagram
 
 ```mermaid
 flowchart TB
-    req[HTTP request] --> rl[Serilog request logging<br/>records final status code]
+    req[HTTP request] --> fwd[Forwarded headers<br/>only from ReverseProxy:KnownProxies]
+    fwd --> rl[Serilog request logging<br/>records final status code]
     rl --> sh[Security headers<br/>CSP, nosniff, frame DENY, no-store]
     sh --> eh[Exception handler<br/>catches anything below]
     eh --> cors[CORS: React origin only]
@@ -223,6 +224,7 @@ caller's `permissions`, so the UI never re-implements them. Every change writes 
 | Error handling | `GlobalExceptionHandler` (`IExceptionHandler`) maps `AppException` subclasses to 400/401/403/404/409 and everything else to 500, always as RFC 7807 `ProblemDetails` with a `traceId`. `UseStatusCodePages` gives a ProblemDetails body to error responses that have none, such as the `401`/`403` from authentication and authorization and the `404` for unknown routes. |
 | Validation | Data annotations on DTOs; `[ApiController]` returns `ValidationProblemDetails` (400) automatically. |
 | Rate limiting | Fixed-window limiter per client IP on register/login (configurable, default 10/min). Rejections get `429` ProblemDetails with `Retry-After`. |
+| Reverse proxy | `X-Forwarded-For` / `X-Forwarded-Proto` are applied only from the IPs in `ReverseProxy:KnownProxies`, one hop deep, so the rate limiter keys on the real client and cannot be steered by a forged header. Empty by default: the headers are ignored. |
 | Logging | Serilog (sinks wrapped in an async sink) with request logging; application events use `[LoggerMessage]` source-generated methods (EventIds 1xxx startup, 2xxx auth, 3xxx tasks and categories, 9xxx errors). |
 | Configuration and secrets | Options pattern with `ValidateOnStart`. Secrets come from user-secrets locally and environment variables in Docker/CI, never from source control. |
 | Security headers | CSP `default-src 'none'`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `Cache-Control: no-store`; HSTS outside development; Kestrel `Server` header disabled. |

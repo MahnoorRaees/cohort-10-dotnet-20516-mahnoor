@@ -47,11 +47,15 @@ edited migration skips it and tests nothing. Give the check its own database nam
 database is never touched. In one Bash terminal (on Windows, Git Bash), from `backend/`:
 
 ```bash
-CHECK_DB="TaskManagementDb_Check_$(date +%Y%m%d%H%M%S)"   # a new, unused name
+# A name no other run uses: the time plus 12 random hex characters.
+CHECK_DB="TaskManagementDb_Check_$(date +%Y%m%d%H%M%S)_$(od -An -N6 -tx1 /dev/urandom | tr -d ' \n')"
+echo "$CHECK_DB"
 dotnet tool restore
 ```
 
-Then run the command that matches your SQL Server. With the Docker database (SQL authentication):
+Every step below uses this one `$CHECK_DB`, so the check creates, migrates and deletes only its own
+database, even when someone else runs the same check against the same server. Then run the command that
+matches your SQL Server. With the Docker database (SQL authentication):
 
 ```bash
 dotnet ef database update -p src/TaskManagement.Api \
