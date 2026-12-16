@@ -141,7 +141,7 @@ public sealed class TaskService : ITaskService
 
         // A regular user's task is assigned to themselves by default and can only be assigned to themselves.
         var assigneeId = request.AssignedToUserId ?? (_currentUser.IsAdmin ? null : _currentUser.UserId);
-        await EnsureCanAssignAsync(assigneeId, currentAssigneeId: null, cancellationToken);
+        var assigneeName = await EnsureCanAssignAsync(assigneeId, currentAssigneeId: null, cancellationToken);
 
         var task = new TaskItem
         {
@@ -158,7 +158,7 @@ public sealed class TaskService : ITaskService
         AddActivity(task, ActivityAction.Created, $"Task created with priority {task.Priority}");
         if (assigneeId is not null)
         {
-            AddActivity(task, ActivityAction.Assigned, $"Assigned to user #{assigneeId}");
+            AddActivity(task, ActivityAction.Assigned, $"Assigned to {assigneeName}");
         }
 
         _db.Tasks.Add(task);
@@ -183,14 +183,18 @@ public sealed class TaskService : ITaskService
             EnsureDueDateNotInPast(request.DueDate);
         }
 
+        var categoryChange = string.Empty;
         if (request.CategoryId != task.CategoryId)
         {
             await EnsureCategoryExistsAsync(request.CategoryId, cancellationToken);
+            categoryChange =
+                $"Category: {await CategoryNameAsync(task.CategoryId, cancellationToken)} → {await CategoryNameAsync(request.CategoryId, cancellationToken)}";
         }
 
+        string? assigneeName = null;
         if (request.AssignedToUserId != task.AssignedToUserId)
         {
-            await EnsureCanAssignAsync(request.AssignedToUserId, task.AssignedToUserId, cancellationToken);
+            assigneeName = await EnsureCanAssignAsync(request.AssignedToUserId, task.AssignedToUserId, cancellationToken);
         }
 
         var changes = new List<string>();
@@ -198,7 +202,11 @@ public sealed class TaskService : ITaskService
         Track(changes, "Description", task.Description, NormalizeDescription(request.Description), v => task.Description = v, showValues: false);
         Track(changes, "Priority", task.Priority, request.Priority, v => task.Priority = v);
         Track(changes, "Due date", task.DueDate, request.DueDate?.Date, v => task.DueDate = v, format: Display.Date);
-        Track(changes, "Category", task.CategoryId, request.CategoryId, v => task.CategoryId = v);
+        if (categoryChange.Length > 0)
+        {
+            changes.Add(categoryChange);
+            task.CategoryId = request.CategoryId;
+        }
 
         if (changes.Count > 0)
         {
@@ -207,9 +215,7 @@ public sealed class TaskService : ITaskService
 
         if (request.AssignedToUserId != task.AssignedToUserId)
         {
-            AddActivity(task, ActivityAction.Assigned, request.AssignedToUserId is null
-                ? "Unassigned"
-                : $"Assigned to user #{request.AssignedToUserId}");
+            AddActivity(task, ActivityAction.Assigned, assigneeName is null ? "Unassigned" : $"Assigned to {assigneeName}");
             task.AssignedToUserId = request.AssignedToUserId;
         }
 
@@ -327,11 +333,15 @@ public sealed class TaskService : ITaskService
 
     private bool CanChangeStatus(TaskItem task) => CanEdit(task) || task.AssignedToUserId == _currentUser.UserId;
 
-    private async Task EnsureCanAssignAsync(int? assigneeId, int? currentAssigneeId, CancellationToken cancellationToken)
+    /// <summary>
+    /// Checks the caller may assign the task to <c>assigneeId</c> and returns that user's name for the
+    /// activity log, or null when the task is being unassigned.
+    /// </summary>
+    private async Task<string?> EnsureCanAssignAsync(int? assigneeId, int? currentAssigneeId, CancellationToken cancellationToken)
     {
         if (assigneeId is null)
         {
-            return;
+            return null;
         }
 
         if (!_currentUser.IsAdmin && assigneeId != _currentUser.UserId && assigneeId != currentAssigneeId)
@@ -339,10 +349,30 @@ public sealed class TaskService : ITaskService
             throw new ForbiddenException("Only an admin can assign tasks to other users.");
         }
 
-        if (!await _db.Users.AnyAsync(u => u.Id == assigneeId, cancellationToken))
+        return await _db.Users
+            .Where(u => u.Id == assigneeId)
+            .Select(u => u.FullName)
+            .SingleOrDefaultAsync(cancellationToken)
+            ?? throw new BadRequestException($"User {assigneeId} does not exist.");
+    }
+
+    /// <summary>
+    /// The category's name for the activity log. A category deleted since it was set is still named,
+    /// so the history stays readable.
+    /// </summary>
+    private async Task<string> CategoryNameAsync(int? categoryId, CancellationToken cancellationToken)
+    {
+        if (categoryId is null)
         {
-            throw new BadRequestException($"User {assigneeId} does not exist.");
+            return "none";
         }
+
+        return await _db.Categories
+            .IgnoreQueryFilters()
+            .Where(c => c.Id == categoryId)
+            .Select(c => c.Name)
+            .SingleOrDefaultAsync(cancellationToken)
+            ?? "none";
     }
 
     // ---------- helpers ----------
@@ -356,7 +386,7 @@ public sealed class TaskService : ITaskService
         }
 
         var oldStatus = task.Status;
-        AddActivity(task, ActivityAction.StatusChanged, $"Status: {oldStatus} → {newStatus}");
+        AddActivity(task, ActivityAction.StatusChanged, $"Status: {Display.Status(oldStatus)} → {Display.Status(newStatus)}");
 
         task.Status = newStatus;
         task.CompletedAt = newStatus == TaskItemStatus.Completed ? UtcNow : null;

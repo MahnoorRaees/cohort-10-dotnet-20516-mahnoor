@@ -1,4 +1,5 @@
 using System.Globalization;
+using TaskManagement.Api.Entities;
 using TaskManagement.Api.Exceptions;
 using TaskManagement.Api.Extensions;
 
@@ -40,4 +41,11 @@ internal static class Display
 {
     public static string Date(DateTime? value) =>
         value?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "none";
+
+    /// <summary>Status as people read it: "In progress" rather than "InProgress".</summary>
+    public static string Status(TaskItemStatus status) => status switch
+    {
+        TaskItemStatus.InProgress => "In progress",
+        _ => status.ToString(),
+    };
 }

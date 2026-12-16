@@ -289,6 +289,50 @@ public sealed class TaskServiceTests : IDisposable
         Assert.Contains(activity, a => a.Details == "Unassigned");
     }
 
+    [Fact]
+    public async Task Activity_NamesTheAssignee_NotTheirId()
+    {
+        ActAsAdmin();
+        var created = await _service.CreateTaskAsync(new CreateTaskRequest { Title = "Shared work", AssignedToUserId = BobId });
+        var task = await _db.Tasks.AsNoTracking().SingleAsync(t => t.Id == created.Id);
+
+        await _service.UpdateTaskAsync(task.Id, UpdateFrom(task) with { AssignedToUserId = AliceId });
+
+        var details = (await _service.GetActivityAsync(task.Id)).Select(a => a.Details).ToList();
+        Assert.Contains("Assigned to Bob", details);
+        Assert.Contains("Assigned to Alice", details);
+        Assert.DoesNotContain(details, d => d.Contains('#', StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Activity_NamesCategories_EvenOneDeletedSinceItWasSet()
+    {
+        var task = AddTask(_db, "Filed", AliceId, categoryId: WorkCategoryId);
+        var home = new Category { Name = "Home" };
+        _db.Categories.Add(home);
+        _db.Categories.Remove(await _db.Categories.SingleAsync(c => c.Id == WorkCategoryId)); // soft delete
+        await _db.SaveChangesAsync();
+        _db.ChangeTracker.Clear();
+
+        await _service.UpdateTaskAsync(task.Id, UpdateFrom(task) with { CategoryId = home.Id });
+        await _service.UpdateTaskAsync(task.Id, UpdateFrom(task) with { CategoryId = null });
+
+        var details = (await _service.GetActivityAsync(task.Id)).Select(a => a.Details).ToList();
+        Assert.Contains("Category: Work → Home", details);
+        Assert.Contains("Category: Home → none", details);
+    }
+
+    [Fact]
+    public async Task Activity_WritesStatusesAsPeopleReadThem()
+    {
+        var task = AddTask(_db, "Started", AliceId);
+
+        await _service.UpdateStatusAsync(task.Id, new UpdateTaskStatusRequest { Status = TaskItemStatus.InProgress });
+
+        var activity = await _service.GetActivityAsync(task.Id);
+        Assert.Contains(activity, a => a.Details == "Status: Pending → In progress");
+    }
+
     // ---------- status ----------
 
     [Fact]

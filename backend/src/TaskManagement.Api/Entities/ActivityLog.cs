@@ -19,7 +19,7 @@ public class ActivityLog
 
     public ActivityAction Action { get; set; }
 
-    /// <summary>Human-readable summary, e.g. "Status: Pending → InProgress".</summary>
+    /// <summary>Human-readable summary, e.g. "Status: Pending → In progress" or "Assigned to Sara Ali".</summary>
     public string Details { get; set; } = string.Empty;
 
     public DateTime CreatedAt { get; set; }
