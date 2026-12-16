@@ -52,7 +52,7 @@ frontend/src/
 ├── api/          Fetch wrapper (token header, ProblemDetails -> ApiError, 401 -> sign out) + typed endpoints
 ├── auth/         Session storage, AuthProvider, useAuth, route guards (RequireAuth, RequireAdmin)
 ├── layout/       App shell: sidebar, top bar, mobile tab bar
-├── pages/        One folder per screen (auth, dashboard, tasks: board, list, detail, new/edit)
+├── pages/        One folder per screen (auth, dashboard, tasks, profile, admin)
 ├── components/   Small shared pieces (Icon, Avatar, TextField, PasswordField, ThemeButton)
 ├── theme/        System / Light / Dark appearance
 ├── lib/          Pure helpers: validation that mirrors the API, formatting, safe redirects, task filters <-> URL
@@ -89,6 +89,8 @@ sequenceDiagram
 | Task board | One request per status column. Cards move by drag and drop, or by the menu on each card for keyboard and touch users. Only tasks the API marks `canChangeStatus` can move |
 | Changes and conflicts | After any change the task, the lists and the dashboard are refetched. A `409` from the API is shown as "someone else changed this task", and the screen reloads it |
 | Editing | The form remembers the version (`updatedAt`) it was opened on and checks it again just before saving, so it never overwrites a change made meanwhile. The API's own `409` covers changes that land at the same moment |
+| Profile | Name changes update the stored session, so the top bar shows the new name at once. A password change swaps in the new token the API returns; every other session is revoked. Password fields are cleared after a failed attempt, and a `429` disables the button until `Retry-After` has passed |
+| Admin | Users and Categories tabs (`/admin?tab=categories`). The admin and the signed-in user get no Remove button, as the API refuses both. Removing a user or changing a category refetches tasks, assignee lists and the dashboard |
 | Buttons by permission | Edit, Delete and status controls follow the `permissions` object the API sends with each task |
 
 ## Request pipeline

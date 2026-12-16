@@ -4,7 +4,8 @@ import { AppShell } from './layout/AppShell';
 import { LoginPage } from './pages/auth/LoginPage';
 import { DashboardPage } from './pages/dashboard/DashboardPage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { PlaceholderPage } from './pages/PlaceholderPage';
+import { AdminPage } from './pages/admin/AdminPage';
+import { ProfilePage } from './pages/profile/ProfilePage';
 import { TaskDetailPage } from './pages/tasks/TaskDetailPage';
 import { EditTaskPage, NewTaskPage } from './pages/tasks/TaskFormPage';
 import { TasksPage } from './pages/tasks/TasksPage';
@@ -22,15 +23,9 @@ export function AppRoutes() {
           <Route path="tasks/new" element={<NewTaskPage />} />
           <Route path="tasks/:id" element={<TaskDetailPage />} />
           <Route path="tasks/:id/edit" element={<EditTaskPage />} />
-          <Route
-            path="profile"
-            element={<PlaceholderPage title="Profile" description="Your name, password and activity." />}
-          />
+          <Route path="profile" element={<ProfilePage />} />
           <Route element={<RequireAdmin />}>
-            <Route
-              path="admin"
-              element={<PlaceholderPage title="Admin" description="Manage users and categories." />}
-            />
+            <Route path="admin" element={<AdminPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Route>

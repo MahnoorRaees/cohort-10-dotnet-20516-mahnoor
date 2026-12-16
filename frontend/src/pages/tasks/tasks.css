@@ -162,7 +162,6 @@
   color: var(--muted);
   font-weight: 600;
 }
-.overdue,
 .due.overdue {
   color: var(--coral);
 }
@@ -305,13 +304,6 @@
 .confirm h2 {
   font-size: 20px;
   margin-bottom: 6px;
-}
-.actions {
-  display: flex;
-  gap: 10px;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  margin-top: 6px;
 }
 .task-form {
   display: flex;

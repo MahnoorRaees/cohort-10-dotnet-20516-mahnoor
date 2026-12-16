@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import type { LoginRequest, RegisterRequest, User } from '../api/types';
+import type { AuthResponse, LoginRequest, RegisterRequest, User } from '../api/types';
 
 export type SignOutReason = 'manual' | 'expired';
 
@@ -11,6 +11,10 @@ export interface AuthContextValue {
   signIn: (request: LoginRequest) => Promise<User>;
   signUp: (request: RegisterRequest) => Promise<User>;
   signOut: (reason?: SignOutReason) => void;
+  /** After the profile changes on the server: show the new name everywhere. */
+  updateUser: (user: User) => void;
+  /** After a password change the old token stops working; switch to the one the API returned. */
+  replaceSession: (response: AuthResponse) => void;
   clearNotice: () => void;
 }
 

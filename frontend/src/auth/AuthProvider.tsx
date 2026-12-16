@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { useQueryClient } from '@tanstack/react-query';
 import { authApi } from '../api/auth';
 import { UNAUTHORIZED_EVENT } from '../api/client';
-import type { LoginRequest, RegisterRequest } from '../api/types';
+import type { AuthResponse, LoginRequest, RegisterRequest, User } from '../api/types';
 import { AuthContext, type AuthContextValue, type SignOutReason } from './authContext';
 import { clearSession, loadSession, saveSession, updateSessionUser, type Session } from './session';
 
@@ -65,6 +65,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return next.user;
   }, []);
 
+  const updateUser = useCallback((user: User) => {
+    updateSessionUser(user);
+    setSession((current) => (current ? { ...current, user } : current));
+  }, []);
+
+  const replaceSession = useCallback((response: AuthResponse) => {
+    setSession(saveSession(response));
+  }, []);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user: session?.user ?? null,
@@ -73,9 +82,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signIn,
       signUp,
       signOut,
+      updateUser,
+      replaceSession,
       clearNotice: () => setNotice(null),
     }),
-    [session, notice, signIn, signUp, signOut],
+    [session, notice, signIn, signUp, signOut, updateUser, replaceSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

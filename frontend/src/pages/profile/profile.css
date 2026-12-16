@@ -1,0 +1,45 @@
+.profile-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 20px;
+  align-items: start;
+}
+.profile-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.profile-card h2 {
+  font-size: 24px;
+  overflow-wrap: anywhere;
+}
+.profile-card p {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+.profile-facts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+.profile-facts dd a {
+  color: inherit;
+}
+.profile-forms {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.small {
+  font-size: 13px;
+  margin: 0;
+}
+@media (max-width: 980px) {
+  .profile-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

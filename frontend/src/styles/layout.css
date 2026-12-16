@@ -48,3 +48,14 @@
 .state p {
   margin: 0;
 }
+/* Buttons at the end of a form or a confirmation. */
+.actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.overdue {
+  color: var(--coral);
+}
