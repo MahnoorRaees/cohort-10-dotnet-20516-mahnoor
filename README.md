@@ -111,11 +111,12 @@ Two more things to know about `.env`:
 
   Then put the new value in `.env` and run `docker compose up -d`.
 - **Your shell wins over `.env`.** Compose uses a variable exported in your terminal before the one in
-  `.env`. If an old `SA_PASSWORD` or `JWT_KEY` is exported, edits to `.env` have no effect. This prints
+  `.env`. If an old `SA_PASSWORD` or `JWT_KEY` is exported, edits to `.env` have no effect, and an exported
+  `ADMIN_RESET_PASSWORD=true` would reset the admin password on every start. This prints
   only the names of any that are set, never their values:
 
   ```bash
-  env | grep -E '^(SA_PASSWORD|JWT_KEY|ADMIN_EMAIL|ADMIN_PASSWORD)=' | cut -d= -f1
+  env | grep -E '^(SA_PASSWORD|JWT_KEY|ADMIN_EMAIL|ADMIN_PASSWORD|ADMIN_RESET_PASSWORD)=' | cut -d= -f1
   ```
 
   `unset` each name it prints, or open a new terminal, before `docker compose up`.
