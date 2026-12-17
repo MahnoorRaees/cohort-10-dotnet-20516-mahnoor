@@ -42,5 +42,5 @@ public class TaskItem : BaseEntity
     /// </summary>
     public int Revision { get; set; }
 
-    public ICollection<ActivityLog> Activities { get; set; } = new List<ActivityLog>();
+    public ICollection<ActivityLog> Activities { get; set; } = [];
 }

@@ -6,5 +6,5 @@ public class Category : BaseEntity
 
     public string? Description { get; set; }
 
-    public ICollection<TaskItem> Tasks { get; set; } = new List<TaskItem>();
+    public ICollection<TaskItem> Tasks { get; set; } = [];
 }

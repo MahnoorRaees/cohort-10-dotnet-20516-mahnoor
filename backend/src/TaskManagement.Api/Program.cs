@@ -146,6 +146,3 @@ finally
 {
     await Log.CloseAndFlushAsync();
 }
-
-/// <summary>Exposed so integration tests can reference the entry point.</summary>
-public partial class Program;

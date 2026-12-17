@@ -177,6 +177,24 @@ public sealed class TaskEndpointsTests
     }
 
     [Fact]
+    public async Task UpdateTask_WithoutStatusOrPriority_Is400_AndChangesNothing()
+    {
+        var (client, _) = await ApiClient.NewUserAsync(_factory);
+        var task = await CreateTaskAsync(client, new CreateTaskRequest { Title = "Keep my status", Priority = TaskPriority.High });
+        var started = await client.PatchAsJsonAsync($"/api/tasks/{task.Id}/status", new { status = "InProgress" });
+        started.EnsureSuccessStatusCode();
+
+        // A PUT replaces every field; leaving these out must not reset them to Pending / Low.
+        var response = await client.PutAsJsonAsync($"/api/tasks/{task.Id}", new { title = "Keep my status" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var current = await client.GetFromJsonAsync<TaskDto>($"/api/tasks/{task.Id}", ApiClient.Json);
+        Assert.NotNull(current);
+        Assert.Equal("InProgress", current.Status);
+        Assert.Equal("High", current.Priority);
+    }
+
+    [Fact]
     public async Task Dashboard_ReturnsScopeForUserAndAdmin()
     {
         var (user, _) = await ApiClient.NewUserAsync(_factory);

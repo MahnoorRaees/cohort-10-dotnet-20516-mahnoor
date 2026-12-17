@@ -18,8 +18,8 @@ public class User : BaseEntity
     public int TokenVersion { get; set; }
 
     /// <summary>Tasks that have been assigned to this user.</summary>
-    public ICollection<TaskItem> AssignedTasks { get; set; } = new List<TaskItem>();
+    public ICollection<TaskItem> AssignedTasks { get; set; } = [];
 
     /// <summary>Tasks this user created.</summary>
-    public ICollection<TaskItem> CreatedTasks { get; set; } = new List<TaskItem>();
+    public ICollection<TaskItem> CreatedTasks { get; set; } = [];
 }

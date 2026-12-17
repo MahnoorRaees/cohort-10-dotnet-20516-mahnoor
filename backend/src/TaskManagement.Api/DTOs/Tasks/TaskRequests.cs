@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using TaskManagement.Api.Entities;
 
 namespace TaskManagement.Api.DTOs.Tasks;
@@ -34,9 +35,13 @@ public sealed record UpdateTaskRequest
     [StringLength(2000)]
     public string? Description { get; init; }
 
+    // PUT replaces every field: a body without status or priority is rejected (400) instead of
+    // silently resetting them to Pending / Low.
+    [JsonRequired]
     [EnumDataType(typeof(TaskItemStatus))]
     public TaskItemStatus Status { get; init; }
 
+    [JsonRequired]
     [EnumDataType(typeof(TaskPriority))]
     public TaskPriority Priority { get; init; }
 
