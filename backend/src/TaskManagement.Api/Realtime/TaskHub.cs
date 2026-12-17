@@ -1,0 +1,54 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.SignalR;
+using TaskManagement.Api.Extensions;
+using TaskManagement.Api.Logging;
+
+namespace TaskManagement.Api.Realtime;
+
+/// <summary>
+/// Push channel for "a task you can see has changed". Clients only listen: the hub has no methods
+/// they can call. Messages carry a task id and the kind of change, never task data, so the browser
+/// re-reads the task through the normal API, where every visibility rule is applied again.
+/// </summary>
+[Authorize]
+public sealed class TaskHub : Hub
+{
+    public const string Path = "/hubs/tasks";
+    public const string TaskChangedMethod = "taskChanged";
+    public const string AdminsGroup = "admins";
+
+    private readonly IRealtimeConnections _connections;
+    private readonly ILogger<TaskHub> _logger;
+
+    public TaskHub(IRealtimeConnections connections, ILogger<TaskHub> logger)
+    {
+        _connections = connections ?? throw new ArgumentNullException(nameof(connections));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    }
+
+    /// <summary>The group that receives the changes of one user's tasks.</summary>
+    public static string UserGroup(int userId) => FormattableString.Invariant($"user:{userId}");
+
+    public override async Task OnConnectedAsync()
+    {
+        var user = Context.User ?? throw new HubException("Authentication is required.");
+        var userId = user.GetUserId();
+
+        _connections.Add(Context, userId);
+        await Groups.AddToGroupAsync(Context.ConnectionId, UserGroup(userId), Context.ConnectionAborted);
+        if (user.IsInRole(AuthenticationExtensions.AdminRole))
+        {
+            await Groups.AddToGroupAsync(Context.ConnectionId, AdminsGroup, Context.ConnectionAborted);
+        }
+
+        _logger.RealtimeConnected(userId);
+        await base.OnConnectedAsync();
+    }
+
+    public override Task OnDisconnectedAsync(Exception? exception)
+    {
+        // Group membership ends with the connection; only our own registry needs cleaning up.
+        _connections.Remove(Context.ConnectionId);
+        return base.OnDisconnectedAsync(exception);
+    }
+}

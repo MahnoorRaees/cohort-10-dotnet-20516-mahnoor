@@ -14,6 +14,7 @@ public sealed class UserServiceTests : IDisposable
 {
     private readonly AppDbContext _db = TestDbContextFactory.Create();
     private readonly FakePasswordHasher _hasher = new();
+    private readonly RecordingRealtimeConnections _realtime = new();
     private readonly UserService _service;
 
     public UserServiceTests()
@@ -26,7 +27,7 @@ public sealed class UserServiceTests : IDisposable
 
         _db.SaveChanges();
         _db.ChangeTracker.Clear();
-        _service = new UserService(_db, _hasher, TestJwt.CreateTokenService(), NullLogger<UserService>.Instance);
+        _service = new UserService(_db, _hasher, TestJwt.CreateTokenService(), NullLogger<UserService>.Instance, _realtime);
     }
 
     public void Dispose() => _db.Dispose();
@@ -38,10 +39,11 @@ public sealed class UserServiceTests : IDisposable
     {
         var tokens = TestJwt.CreateTokenService();
         var logger = NullLogger<UserService>.Instance;
-        Assert.Throws<ArgumentNullException>(() => new UserService(null!, _hasher, tokens, logger));
-        Assert.Throws<ArgumentNullException>(() => new UserService(_db, null!, tokens, logger));
-        Assert.Throws<ArgumentNullException>(() => new UserService(_db, _hasher, null!, logger));
-        Assert.Throws<ArgumentNullException>(() => new UserService(_db, _hasher, tokens, null!));
+        Assert.Throws<ArgumentNullException>(() => new UserService(null!, _hasher, tokens, logger, _realtime));
+        Assert.Throws<ArgumentNullException>(() => new UserService(_db, null!, tokens, logger, _realtime));
+        Assert.Throws<ArgumentNullException>(() => new UserService(_db, _hasher, null!, logger, _realtime));
+        Assert.Throws<ArgumentNullException>(() => new UserService(_db, _hasher, tokens, null!, _realtime));
+        Assert.Throws<ArgumentNullException>(() => new UserService(_db, _hasher, tokens, logger, null!));
     }
 
     [Fact]
@@ -73,6 +75,7 @@ public sealed class UserServiceTests : IDisposable
         Assert.Equal(1, user.TokenVersion);
         Assert.False(string.IsNullOrEmpty(response.Token));
         Assert.Equal(AliceId, response.User.Id);
+        Assert.Equal([AliceId], _realtime.Closed); // live connections on the old tokens are closed
     }
 
     [Fact]
@@ -93,7 +96,7 @@ public sealed class UserServiceTests : IDisposable
             other.Users.Single(u => u.Id == AliceId).TokenVersion++;
             other.SaveChanges();
         });
-        var service = new UserService(db, hasher, TestJwt.CreateTokenService(), NullLogger<UserService>.Instance);
+        var service = new UserService(db, hasher, TestJwt.CreateTokenService(), NullLogger<UserService>.Instance, new RecordingRealtimeConnections());
 
         await Assert.ThrowsAsync<ConflictException>(() => service.ChangePasswordAsync(AliceId, new ChangePasswordRequest
         {
@@ -144,6 +147,7 @@ public sealed class UserServiceTests : IDisposable
         }));
 
         Assert.Equal(0, (await Reload(AliceId)).TokenVersion);
+        Assert.Empty(_realtime.Closed);
     }
 
     [Fact]
@@ -174,6 +178,7 @@ public sealed class UserServiceTests : IDisposable
         var bob = await Reload(BobId);
         Assert.True(bob.IsDeleted);
         Assert.Equal(1, bob.TokenVersion);
+        Assert.Equal([BobId], _realtime.Closed);
         Assert.DoesNotContain(await _service.GetUsersAsync(null), u => u.Id == BobId);
     }
 

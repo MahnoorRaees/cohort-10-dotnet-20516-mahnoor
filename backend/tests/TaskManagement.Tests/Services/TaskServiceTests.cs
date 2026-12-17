@@ -5,6 +5,7 @@ using TaskManagement.Api.Data;
 using TaskManagement.Api.DTOs.Tasks;
 using TaskManagement.Api.Entities;
 using TaskManagement.Api.Exceptions;
+using TaskManagement.Api.Realtime;
 using TaskManagement.Api.Services;
 using TaskManagement.Tests.TestHelpers;
 using static TaskManagement.Tests.TestHelpers.TaskTestData;
@@ -16,12 +17,13 @@ public sealed class TaskServiceTests : IDisposable
     private readonly AppDbContext _db = TestDbContextFactory.Create();
     private readonly FakeCurrentUser _currentUser = new(AliceId);
     private readonly FakeTimeProvider _time = new(Now);
+    private readonly RecordingTaskNotifier _notifier = new();
     private readonly TaskService _service;
 
     public TaskServiceTests()
     {
         SeedUsersAndCategory(_db);
-        _service = new TaskService(_db, _currentUser, _time, NullLogger<TaskService>.Instance);
+        _service = new TaskService(_db, _currentUser, _time, NullLogger<TaskService>.Instance, _notifier);
     }
 
     public void Dispose() => _db.Dispose();
@@ -39,10 +41,66 @@ public sealed class TaskServiceTests : IDisposable
     [Fact]
     public void Constructor_NullDependency_Throws()
     {
-        Assert.Throws<ArgumentNullException>(() => new TaskService(null!, _currentUser, _time, NullLogger<TaskService>.Instance));
-        Assert.Throws<ArgumentNullException>(() => new TaskService(_db, null!, _time, NullLogger<TaskService>.Instance));
-        Assert.Throws<ArgumentNullException>(() => new TaskService(_db, _currentUser, null!, NullLogger<TaskService>.Instance));
-        Assert.Throws<ArgumentNullException>(() => new TaskService(_db, _currentUser, _time, null!));
+        var logger = NullLogger<TaskService>.Instance;
+        Assert.Throws<ArgumentNullException>(() => new TaskService(null!, _currentUser, _time, logger, _notifier));
+        Assert.Throws<ArgumentNullException>(() => new TaskService(_db, null!, _time, logger, _notifier));
+        Assert.Throws<ArgumentNullException>(() => new TaskService(_db, _currentUser, null!, logger, _notifier));
+        Assert.Throws<ArgumentNullException>(() => new TaskService(_db, _currentUser, _time, null!, _notifier));
+        Assert.Throws<ArgumentNullException>(() => new TaskService(_db, _currentUser, _time, logger, null!));
+    }
+
+    // ---------- live updates ----------
+
+    [Fact]
+    public async Task Create_NotifiesCreatorAndAssignee()
+    {
+        var created = await _service.CreateTaskAsync(new CreateTaskRequest { Title = "Mine" });
+
+        Assert.Equal([$"{created.Id} Created {AliceId}"], Describe(_notifier));
+    }
+
+    [Fact]
+    public async Task Reassign_AlsoNotifiesThePreviousAssignee()
+    {
+        var task = AddTask(_db, "Moving", AliceId, assignedTo: BobId);
+        ActAsAdmin();
+
+        await _service.UpdateTaskAsync(task.Id, new UpdateTaskRequest
+        {
+            Title = "Moving",
+            Status = TaskItemStatus.Pending,
+            Priority = TaskPriority.Medium,
+            AssignedToUserId = AdminId,
+        });
+
+        var (taskId, kind, users) = Assert.Single(_notifier.Sent);
+        Assert.Equal(task.Id, taskId);
+        Assert.Equal(TaskChangeKind.Updated, kind);
+        Assert.Equal([AdminId, AliceId, BobId], users); // new assignee, creator, and Bob who loses it
+    }
+
+    [Fact]
+    public async Task StatusChange_And_Delete_NotifyCreatorAndAssignee()
+    {
+        var task = AddTask(_db, "Shared", AliceId, assignedTo: BobId);
+
+        await _service.UpdateStatusAsync(task.Id, new UpdateTaskStatusRequest { Status = TaskItemStatus.InProgress });
+        await _service.DeleteTaskAsync(task.Id);
+
+        Assert.Equal([$"{task.Id} Updated {AliceId},{BobId}", $"{task.Id} Deleted {AliceId},{BobId}"], Describe(_notifier));
+    }
+
+    private static List<string> Describe(RecordingTaskNotifier notifier) =>
+        [.. notifier.Sent.Select(n => $"{n.TaskId} {n.Kind} {string.Join(',', n.UserIds)}")];
+
+    [Fact]
+    public async Task RejectedChange_NotifiesNobody()
+    {
+        var task = AddTask(_db, "Bob's", BobId);
+
+        await Assert.ThrowsAsync<NotFoundException>(() => _service.DeleteTaskAsync(task.Id));
+
+        Assert.Empty(_notifier.Sent);
     }
 
     // ---------- visibility ----------
@@ -366,7 +424,7 @@ public sealed class TaskServiceTests : IDisposable
             other.Tasks.Single(t => t.Id == task.Id).AssignedToUserId = BobId;
             other.SaveChanges();
         });
-        var service = new TaskService(db, new FakeCurrentUser(AliceId), time, NullLogger<TaskService>.Instance);
+        var service = new TaskService(db, new FakeCurrentUser(AliceId), time, NullLogger<TaskService>.Instance, new RecordingTaskNotifier());
 
         await Assert.ThrowsAsync<ConflictException>(() =>
             service.UpdateStatusAsync(task.Id, new UpdateTaskStatusRequest { Status = TaskItemStatus.Completed }));
@@ -394,7 +452,7 @@ public sealed class TaskServiceTests : IDisposable
             other.Tasks.Remove(other.Tasks.Single(t => t.Id == task.Id));
             other.SaveChanges();
         });
-        var service = new TaskService(db, new FakeCurrentUser(AliceId), time, NullLogger<TaskService>.Instance);
+        var service = new TaskService(db, new FakeCurrentUser(AliceId), time, NullLogger<TaskService>.Instance, new RecordingTaskNotifier());
 
         await Assert.ThrowsAsync<ConflictException>(() =>
             service.UpdateStatusAsync(task.Id, new UpdateTaskStatusRequest { Status = TaskItemStatus.Completed }));
@@ -419,7 +477,7 @@ public sealed class TaskServiceTests : IDisposable
             other.Tasks.Single(t => t.Id == task.Id).Title = "Edited by admin";
             other.SaveChanges();
         });
-        var service = new TaskService(db, new FakeCurrentUser(AliceId), time, NullLogger<TaskService>.Instance);
+        var service = new TaskService(db, new FakeCurrentUser(AliceId), time, NullLogger<TaskService>.Instance, new RecordingTaskNotifier());
 
         await Assert.ThrowsAsync<ConflictException>(() => service.UpdateTaskAsync(task.Id, new UpdateTaskRequest
         {

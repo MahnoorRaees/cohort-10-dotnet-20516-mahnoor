@@ -6,6 +6,7 @@ using TaskManagement.Api.DTOs.Tasks;
 using TaskManagement.Api.Entities;
 using TaskManagement.Api.Exceptions;
 using TaskManagement.Api.Logging;
+using TaskManagement.Api.Realtime;
 using TaskManagement.Api.Security;
 
 namespace TaskManagement.Api.Services;
@@ -42,13 +43,20 @@ public sealed class TaskService : ITaskService
     private readonly ICurrentUser _currentUser;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<TaskService> _logger;
+    private readonly ITaskNotifier _notifier;
 
-    public TaskService(AppDbContext db, ICurrentUser currentUser, TimeProvider timeProvider, ILogger<TaskService> logger)
+    public TaskService(
+        AppDbContext db,
+        ICurrentUser currentUser,
+        TimeProvider timeProvider,
+        ILogger<TaskService> logger,
+        ITaskNotifier notifier)
     {
         _db = db ?? throw new ArgumentNullException(nameof(db));
         _currentUser = currentUser ?? throw new ArgumentNullException(nameof(currentUser));
         _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _notifier = notifier ?? throw new ArgumentNullException(nameof(notifier));
     }
 
     private DateTime UtcNow => _timeProvider.GetUtcNow().UtcDateTime;
@@ -165,6 +173,7 @@ public sealed class TaskService : ITaskService
         await _db.SaveChangesAsync(cancellationToken);
 
         _logger.TaskCreated(task.Id, _currentUser.UserId);
+        await _notifier.TaskChangedAsync(task.Id, TaskChangeKind.Created, [task.CreatedByUserId, task.AssignedToUserId]);
         return await GetTaskAsync(task.Id, cancellationToken);
     }
 
@@ -191,6 +200,8 @@ public sealed class TaskService : ITaskService
                 $"Category: {await CategoryNameAsync(task.CategoryId, cancellationToken)} → {await CategoryNameAsync(request.CategoryId, cancellationToken)}";
         }
 
+        // The previous assignee must hear about the change too: the task leaves their list.
+        var previousAssigneeId = task.AssignedToUserId;
         string? assigneeName = null;
         if (request.AssignedToUserId != task.AssignedToUserId)
         {
@@ -224,6 +235,8 @@ public sealed class TaskService : ITaskService
         await SaveTaskChangesAsync(cancellationToken);
         _logger.TaskUpdated(task.Id, _currentUser.UserId);
         LogStatusChange(task, oldStatus);
+        await _notifier.TaskChangedAsync(
+            task.Id, TaskChangeKind.Updated, [task.CreatedByUserId, previousAssigneeId, task.AssignedToUserId]);
 
         return await GetTaskAsync(task.Id, cancellationToken);
     }
@@ -242,6 +255,7 @@ public sealed class TaskService : ITaskService
         var oldStatus = ApplyStatus(task, newStatus);
         await SaveTaskChangesAsync(cancellationToken);
         LogStatusChange(task, oldStatus);
+        await NotifyUpdatedAsync(task);
 
         return await GetTaskAsync(task.Id, cancellationToken);
     }
@@ -259,7 +273,11 @@ public sealed class TaskService : ITaskService
         await SaveTaskChangesAsync(cancellationToken);
 
         _logger.TaskDeleted(task.Id, _currentUser.UserId);
+        await _notifier.TaskChangedAsync(task.Id, TaskChangeKind.Deleted, [task.CreatedByUserId, task.AssignedToUserId]);
     }
+
+    private Task NotifyUpdatedAsync(TaskItem task) =>
+        _notifier.TaskChangedAsync(task.Id, TaskChangeKind.Updated, [task.CreatedByUserId, task.AssignedToUserId]);
 
     public async Task<IReadOnlyList<ActivityDto>> GetActivityAsync(int taskId, CancellationToken cancellationToken = default)
     {

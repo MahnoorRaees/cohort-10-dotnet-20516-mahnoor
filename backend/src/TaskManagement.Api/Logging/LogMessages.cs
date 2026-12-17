@@ -75,6 +75,16 @@ internal static partial class LogMessages
     [LoggerMessage(EventId = 3010, Level = LogLevel.Information, Message = "Category {CategoryId} {Change}")]
     public static partial void CategoryChanged(this ILogger logger, int categoryId, string change);
 
+    // 4xxx: real-time updates
+    [LoggerMessage(EventId = 4000, Level = LogLevel.Debug, Message = "User {UserId} connected to live updates")]
+    public static partial void RealtimeConnected(this ILogger logger, int userId);
+
+    [LoggerMessage(EventId = 4001, Level = LogLevel.Information, Message = "Closed {Count} live connection(s) of user {UserId} after their tokens were revoked")]
+    public static partial void RealtimeConnectionsClosed(this ILogger logger, int userId, int count);
+
+    [LoggerMessage(EventId = 4002, Level = LogLevel.Warning, Message = "Could not send the live update for task {TaskId}")]
+    public static partial void RealtimeNotifyFailed(this ILogger logger, Exception exception, int taskId);
+
     // 9xxx: errors
     [LoggerMessage(EventId = 9000, Level = LogLevel.Warning, Message = "Handled {ExceptionType} on {Method} {Path}: {Detail}")]
     public static partial void HandledException(this ILogger logger, string exceptionType, string method, string path, string detail);

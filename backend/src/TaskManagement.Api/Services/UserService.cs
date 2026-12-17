@@ -5,6 +5,7 @@ using TaskManagement.Api.DTOs.Users;
 using TaskManagement.Api.Entities;
 using TaskManagement.Api.Exceptions;
 using TaskManagement.Api.Logging;
+using TaskManagement.Api.Realtime;
 
 namespace TaskManagement.Api.Services;
 
@@ -29,13 +30,20 @@ public sealed class UserService : IUserService
     private readonly IPasswordHasher _passwordHasher;
     private readonly ITokenService _tokenService;
     private readonly ILogger<UserService> _logger;
+    private readonly IRealtimeConnections _realtime;
 
-    public UserService(AppDbContext db, IPasswordHasher passwordHasher, ITokenService tokenService, ILogger<UserService> logger)
+    public UserService(
+        AppDbContext db,
+        IPasswordHasher passwordHasher,
+        ITokenService tokenService,
+        ILogger<UserService> logger,
+        IRealtimeConnections realtime)
     {
         _db = db ?? throw new ArgumentNullException(nameof(db));
         _passwordHasher = passwordHasher ?? throw new ArgumentNullException(nameof(passwordHasher));
         _tokenService = tokenService ?? throw new ArgumentNullException(nameof(tokenService));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _realtime = realtime ?? throw new ArgumentNullException(nameof(realtime));
     }
 
     public async Task<UserDto> GetByIdAsync(int userId, CancellationToken cancellationToken = default)
@@ -78,6 +86,7 @@ public sealed class UserService : IUserService
         await SaveUserChangesAsync(cancellationToken);
 
         _logger.PasswordChanged(user.Id);
+        _realtime.CloseAll(user.Id); // live connections opened with the old tokens end now; the client reconnects with the new one
 
         var (token, expiresAt) = _tokenService.CreateToken(user);
         return new AuthResponse(token, expiresAt, UserDto.FromEntity(user));
@@ -118,6 +127,7 @@ public sealed class UserService : IUserService
         await SaveUserChangesAsync(cancellationToken);
 
         _logger.UserDeleted(user.Id, requestedByUserId);
+        _realtime.CloseAll(user.Id);
     }
 
     /// <summary>

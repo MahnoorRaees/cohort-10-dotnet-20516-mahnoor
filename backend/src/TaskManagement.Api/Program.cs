@@ -10,6 +10,7 @@ using TaskManagement.Api.Data;
 using TaskManagement.Api.Extensions;
 using TaskManagement.Api.Middleware;
 using TaskManagement.Api.Options;
+using TaskManagement.Api.Realtime;
 using TaskManagement.Api.Security;
 using TaskManagement.Api.Services;
 
@@ -54,6 +55,7 @@ try
     builder.Services.AddHttpContextAccessor();
     builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
     builder.Services.AddScoped<AdminSeeder>();
+    builder.Services.AddRealtime();
 
     // Health checks: "live" = process is up, "ready" = database is reachable (used by Docker).
     builder.Services.AddHealthChecks()
@@ -73,7 +75,7 @@ try
     builder.Services.AddCors(options => options.AddPolicy("Frontend", policy => policy
         .WithOrigins(allowedOrigins)
         .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
-        .WithHeaders("Authorization", "Content-Type")
+        .WithHeaders("Authorization", "Content-Type", "X-Requested-With", "X-SignalR-User-Agent")
         .WithExposedHeaders("Location", "Retry-After")));
 
     var app = builder.Build();
@@ -128,6 +130,7 @@ try
     app.UseAuthentication();
     app.UseAuthorization();
     app.MapControllers();
+    app.MapRealtime();
     app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
     app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
 
