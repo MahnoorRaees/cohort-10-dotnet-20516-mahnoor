@@ -93,6 +93,39 @@ Then:
 1. Fill in the pull request template.
 2. Comment `@coderabbitai review` if the automated review did not start.
 3. Resolve every **Critical/High** finding (and preferably the minor ones) before requesting mentor review.
+4. Run the [SonarQube scan](#code-quality-sonarqube) and make sure the quality gate passes.
+
+## Code quality: SonarQube
+
+Run SonarQube before asking for a mentor review, and fix every new issue. The quality gate must pass.
+
+**One-time setup.** Start the local server (it listens on `127.0.0.1` only):
+
+```bash
+docker compose -f docker-compose.sonar.yml up -d
+```
+
+When the container is `healthy` (`docker ps`), open <http://localhost:9000>, sign in as `admin` /
+`admin` and choose a new password when asked. Then create a token under **My Account → Security →
+Generate Tokens** (type *Global Analysis Token*). Keep the token in a password manager: never commit
+it, paste it into an issue, or put it in `.env`.
+
+**Each scan**, from the repository root in Bash (on Windows, Git Bash). `read -rs` keeps the token out
+of the screen and the shell history:
+
+```bash
+read -rs SONAR_TOKEN && export SONAR_TOKEN
+./scripts/sonar-scan.sh            # both projects; or: backend / frontend
+unset SONAR_TOKEN
+```
+
+The script runs the tests with coverage first, then uploads the results. Open
+<http://localhost:9000/dashboard?id=taskora-backend> and `?id=taskora-frontend` to see them.
+Migrations are excluded from analysis (generated code), and `Program.cs` from coverage (it is wiring,
+covered by the integration tests through the real pipeline). Web-app settings are in
+`frontend/sonar-project.properties`.
+
+Stop the server with `docker compose -f docker-compose.sonar.yml down` (add `-v` to delete its data).
 
 ## Coding guidelines
 

@@ -18,4 +18,5 @@
 - [ ] Database changes are made through an EF Core migration
 - [ ] New or changed migrations were applied to a fresh SQL Server database (see CONTRIBUTING.md)
 - [ ] Deletes are soft deletes
+- [ ] SonarQube quality gate passes for both projects (`./scripts/sonar-scan.sh`, see CONTRIBUTING.md)
 - [ ] README / docs updated where needed

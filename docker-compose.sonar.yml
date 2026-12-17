@@ -1,0 +1,30 @@
+# Local SonarQube for code-quality analysis (separate from the app's compose file).
+#   docker compose -f docker-compose.sonar.yml up -d
+#   open http://localhost:9000, change the admin password, create a token
+#   SONAR_TOKEN=... ./scripts/sonar-scan.sh
+# See CONTRIBUTING.md, "Code quality: SonarQube".
+services:
+  sonarqube:
+    image: sonarqube:26.12.0.136340-community
+    container_name: taskora-sonarqube
+    environment:
+      # Single-node, embedded database: fine for a developer machine, not for a shared server.
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+    ports:
+      - "127.0.0.1:9000:9000" # loopback only: not reachable from other machines
+    volumes:
+      - sonarqube-data:/opt/sonarqube/data
+      - sonarqube-extensions:/opt/sonarqube/extensions
+      - sonarqube-logs:/opt/sonarqube/logs
+    healthcheck:
+      # The image has no curl or wget, so ask the status API over bash's /dev/tcp.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /api/system/status HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"status\":\"UP\"' <&3"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+
+volumes:
+  sonarqube-data:
+  sonarqube-extensions:
+  sonarqube-logs:

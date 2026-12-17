@@ -490,3 +490,7 @@ appsettings.*.local.json
 
 # Serilog output
 backend/**/logs/
+
+# SonarQube scanner work folders (see scripts/sonar-scan.sh)
+.sonarqube/
+.scannerwork/

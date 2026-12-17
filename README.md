@@ -275,13 +275,22 @@ npm run lint && npm run typecheck && npm test   # web app checks (same as CI)
 npm run test:coverage                            # with coverage
 ```
 
+```bash
+docker compose -f docker-compose.sonar.yml up -d   # local SonarQube on http://localhost:9000
+SONAR_TOKEN=<analysis token> ./scripts/sonar-scan.sh   # analyse API + web app with coverage
+```
+
+First-time SonarQube setup (admin password, token) is in
+[CONTRIBUTING.md](CONTRIBUTING.md#code-quality-sonarqube).
+
 | Practice | How |
 |---|---|
 | Unit tests | xUnit + Moq + EF Core InMemory: every service rule (visibility, permissions, assignment, filters, sorting, paging, activity, dashboard maths), token issuing and revocation, seeding, soft delete, exception mapping |
 | Web app tests | Vitest + Testing Library: validation, session storage, API client errors, sign-in/sign-up flows, route guards, shell and dashboard |
 | Integration tests | `WebApplicationFactory`: the real HTTP pipeline (validation, JWT, roles, revoked tokens, ProblemDetails, security headers) |
 | End-to-end check | Every endpoint exercised against a real SQL Server 2022 before each pull request |
-| Static analysis | .NET analyzers (Recommended set) + `.editorconfig`, **warnings are errors** |
+| Static analysis | .NET analyzers (Recommended set) + `.editorconfig`, **warnings are errors**; ESLint (`strict` rules) for the web app |
+| SonarQube | Both projects pass the default *Sonar way* quality gate with **0 bugs, 0 vulnerabilities, 0 security hotspots, 0 code smells, 0% duplication** and A ratings; test coverage about 88% in each |
 | Reproducible builds | NuGet lock files; CI and Docker restore in locked mode |
 | CI | GitHub Actions. Backend: format, build, test, coverage summary, Docker image build. Frontend: dependency audit, format, lint, type-check, tests with coverage, build |
 
@@ -299,7 +308,9 @@ npm run test:coverage                            # with coverage
 ├── docs/
 │   ├── ARCHITECTURE.md       Diagrams: system, pipeline, ER model, auth flow
 │   └── adr/                  Architecture Decision Records
+├── scripts/sonar-scan.sh    SonarQube analysis for both projects
 ├── docker-compose.yml
+├── docker-compose.sonar.yml  Local SonarQube server
 └── CONTRIBUTING.md           Branching, commits, PR checklist
 ```
 
@@ -313,7 +324,7 @@ npm run test:coverage                            # with coverage
 - [x] Dashboard statistics (per user; all users for Admin) and activity log
 - [x] Profile and password change with token revocation, admin user management, security headers
 - [x] React foundation: design system, app shell, sign up/log in, dashboard, CI for the web app
-- [ ] React screens: task list and board, task detail, new task, profile, admin
-- [ ] Kanban board, real-time updates with SignalR
+- [x] React screens: task list and Kanban board, task detail, new task, profile, admin
+- [x] SonarQube analysis (local server, one script for both projects, quality gate passed)
+- [ ] Real-time updates with SignalR
 - [ ] Smart quick-add (natural-language task entry), export/import
-- [ ] SonarQube analysis
