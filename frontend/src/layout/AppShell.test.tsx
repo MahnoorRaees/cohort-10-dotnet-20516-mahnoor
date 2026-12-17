@@ -28,6 +28,13 @@ describe('AppShell', () => {
     expect(screen.getByText('Admin · sees every task')).toBeInTheDocument();
   });
 
+  it('shows the live-update status in the top bar', async () => {
+    signInAs(sara);
+    mockApi({ 'GET /api/users/me': () => json(sara), 'GET /api/dashboard/stats': () => json(stats) });
+    renderApp('/');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Live'));
+  });
+
   it('keeps users out of admin pages', async () => {
     signInAs(sara);
     mockApi({ 'GET /api/users/me': () => json(sara), 'GET /api/dashboard/stats': () => json(stats) });

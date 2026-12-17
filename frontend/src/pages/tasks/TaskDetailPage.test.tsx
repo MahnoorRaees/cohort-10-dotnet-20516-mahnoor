@@ -1,6 +1,7 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { fakeHubs } from '../../test/fakeHub';
 import { json, makeTask, mockApi, page, problem, renderApp, sara, signInAs } from '../../test/utils';
 
 const task = makeTask({ id: 7, title: 'Write the report', description: 'Line one\nLine two' });
@@ -22,6 +23,30 @@ const activity = [
 ];
 
 describe('TaskDetailPage', () => {
+  it('says so when the open task is deleted by someone else', async () => {
+    signInAs(sara);
+    let deleted = false;
+    mockApi({
+      'GET /api/users/me': () => json(sara),
+      'GET /api/tasks/7': () => (deleted ? problem(404, 'Task 7 was not found.') : json(task)),
+      'GET /api/tasks/7/activity': () => json(activity),
+      'GET /api/tasks': () => json(page([])),
+      'GET /api/dashboard/stats': () => json({}),
+    });
+    renderApp('/tasks/7');
+    expect(await screen.findByRole('heading', { name: 'Write the report', level: 1 })).toBeInTheDocument();
+
+    deleted = true;
+    await waitFor(() => expect(fakeHubs.at(-1)?.handlers.size).toBe(1));
+    act(() => fakeHubs.at(-1)?.emit('taskChanged', { taskId: 7, kind: 'Deleted' }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'This task is no longer available' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/“Write the report” was deleted/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to all tasks' })).toHaveAttribute('href', '/tasks');
+  });
+
   it('shows the task, its activity and the actions the user may take', async () => {
     signInAs(sara);
     mockApi({

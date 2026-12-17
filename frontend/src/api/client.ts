@@ -10,6 +10,11 @@ function trimTrailingSlashes(url: string): string {
 
 const baseUrl = trimTrailingSlashes(import.meta.env.VITE_API_URL ?? '');
 
+/** The full URL of an API path such as "/hubs/tasks". */
+export function apiUrl(path: string): string {
+  return `${baseUrl}${path}`;
+}
+
 /** An error response from the API, with the server's message and field errors when it sent them. */
 export class ApiError extends Error {
   readonly status: number;
@@ -95,7 +100,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
   let response: Response;
   try {
-    response = await fetch(`${baseUrl}${path}`, {
+    response = await fetch(apiUrl(path), {
       method: options.method ?? 'GET',
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),

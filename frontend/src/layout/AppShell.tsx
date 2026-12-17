@@ -4,6 +4,8 @@ import { Avatar } from '../components/Avatar';
 import { Brand } from '../components/Brand';
 import { Icon, type IconName } from '../components/Icon';
 import { ThemeButton } from '../components/ThemeButton';
+import { LiveBadge } from '../realtime/LiveBadge';
+import { useLiveUpdates } from '../realtime/useLiveUpdates';
 import './shell.css';
 
 interface NavItem {
@@ -15,6 +17,7 @@ interface NavItem {
 export function AppShell() {
   const { user, isAdmin, signOut } = useAuth();
   const location = useLocation();
+  const live = useLiveUpdates(user?.id);
   if (!user) return null;
 
   const nav: NavItem[] = [
@@ -64,6 +67,7 @@ export function AppShell() {
             Taskora · <b>{current?.label ?? 'Page'}</b>
           </p>
           <div className="grow" />
+          <LiveBadge status={live} />
           <ThemeButton />
           <NavLink to="/profile" className="me" aria-label={`Your profile, ${user.fullName}`}>
             <Avatar id={user.id} name={user.fullName} size={42} />

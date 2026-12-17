@@ -36,7 +36,11 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       strictPort: true,
       // In development the API runs on its own port; the proxy keeps requests same-origin.
-      proxy: { '/api': { target: env.VITE_DEV_API_TARGET || 'http://localhost:5259', changeOrigin: true } },
+      proxy: {
+        '/api': { target: env.VITE_DEV_API_TARGET || 'http://localhost:5259', changeOrigin: true },
+        // Live updates (SignalR): WebSockets, with long polling as the fallback.
+        '/hubs': { target: env.VITE_DEV_API_TARGET || 'http://localhost:5259', changeOrigin: true, ws: true },
+      },
     },
     // No inlined data: assets, so the Content-Security-Policy can stay at 'self'.
     build: { sourcemap: false, target: 'es2022', assetsInlineLimit: 0 },

@@ -48,7 +48,21 @@ function TaskDetail({ id }: { id: number }) {
     return <div className="skeleton" style={{ height: 420 }} aria-busy="true" aria-label="Loading task" />;
   }
   if (task.isError) {
-    if (task.error instanceof ApiError && task.error.status === 404) return <NotFoundPage />;
+    if (task.error instanceof ApiError && task.error.status === 404) {
+      // It was on screen a moment ago: someone deleted it or took away your access meanwhile.
+      if (task.data) {
+        return (
+          <div className="panel glass state" role="alert">
+            <h2>This task is no longer available</h2>
+            <p className="muted">“{task.data.title}” was deleted, or it is no longer shared with you.</p>
+            <Link to="/tasks" className="btn">
+              Back to all tasks
+            </Link>
+          </div>
+        );
+      }
+      return <NotFoundPage />;
+    }
     return (
       <div className="panel glass state" role="alert">
         <h2>We could not load this task</h2>
