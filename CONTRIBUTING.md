@@ -47,23 +47,26 @@ edited migration skips it and tests nothing. Give the check its own database nam
 database is never touched. In one Bash terminal (on Windows, Git Bash), from `backend/`:
 
 ```bash
-# A name no other run uses: the time plus 12 random hex characters.
+# A name that is practically unique: the time plus 48 random bits (12 hex characters).
 CHECK_DB="TaskManagementDb_Check_$(date +%Y%m%d%H%M%S)_$(od -An -N6 -tx1 /dev/urandom | tr -d ' \n')"
 echo "$CHECK_DB"
 dotnet tool restore
 ```
 
 Every step below uses this one `$CHECK_DB`, so the check creates, migrates and deletes only its own
-database, even when someone else runs the same check against the same server. Then run the command that
+database. Two runs would pick the same name only if they started in the same second and drew the same
+48 random bits, which is negligible in practice (not a strict guarantee). Then run the command that
 matches your SQL Server. With the Docker database (SQL authentication):
 
 ```bash
 dotnet ef database update -p src/TaskManagement.Api \
-  --connection 'Server=localhost,1433;User Id=sa;Password=<SA_PASSWORD from .env>;TrustServerCertificate=True;Database='"$CHECK_DB"
+  --connection 'Server=localhost,1433;User Id=sa;Password=<current sa password>;TrustServerCertificate=True;Database='"$CHECK_DB"
 ```
 
-`<SA_PASSWORD from .env>` is the value the database was first created with: SQL Server keeps that one
-even if `.env` was edited later (see the README's Quick start).
+This uses `sa`, because the check creates and drops its own database, which the API's `taskora_app`
+login is not allowed to do. `<current sa password>` is the one SQL Server has now: the value the volume
+was first created with, or the new one if you changed it with the README's password-change steps (which
+also tell you to put it in `.env`).
 
 With a local SQL Server and Windows authentication (the README default; change `Server=` if your
 instance has another name, e.g. `localhost\SQLEXPRESS`):
