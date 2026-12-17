@@ -62,6 +62,9 @@ dotnet ef database update -p src/TaskManagement.Api \
   --connection 'Server=localhost,1433;User Id=sa;Password=<SA_PASSWORD from .env>;TrustServerCertificate=True;Database='"$CHECK_DB"
 ```
 
+`<SA_PASSWORD from .env>` is the value the database was first created with: SQL Server keeps that one
+even if `.env` was edited later (see the README's Quick start).
+
 With a local SQL Server and Windows authentication (the README default; change `Server=` if your
 instance has another name, e.g. `localhost\SQLEXPRESS`):
 

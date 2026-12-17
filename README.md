@@ -95,6 +95,31 @@ run `docker compose up -d api` once, then set `ADMIN_RESET_PASSWORD` back to `fa
 [Configure secrets](#configure-secrets-one-time)). `docker compose down -v` also starts over, but it deletes
 every record.
 
+Two more things to know about `.env`:
+
+- **`SA_PASSWORD` is also set only once.** SQL Server stores it in the volume when the volume is first
+  created. If you change it in `.env` later, the health check and the API use the new value, the database
+  still expects the old one, and the API never starts. Keep the original value, or change the password
+  inside SQL Server first, while `.env` still holds the old one, and only then edit `.env`:
+
+  ```bash
+  read -rs NEW_SA_PASSWORD   # type the new password (same allowed characters); it is not shown or saved
+  docker compose exec -e NEW_SA_PASSWORD="$NEW_SA_PASSWORD" sqlserver bash -c \
+    '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -Q "ALTER LOGIN sa WITH PASSWORD = N'\''$NEW_SA_PASSWORD'\''"'
+  unset NEW_SA_PASSWORD
+  ```
+
+  Then put the new value in `.env` and run `docker compose up -d`.
+- **Your shell wins over `.env`.** Compose uses a variable exported in your terminal before the one in
+  `.env`. If an old `SA_PASSWORD` or `JWT_KEY` is exported, edits to `.env` have no effect. This prints
+  only the names of any that are set, never their values:
+
+  ```bash
+  env | grep -E '^(SA_PASSWORD|JWT_KEY|ADMIN_EMAIL|ADMIN_PASSWORD)=' | cut -d= -f1
+  ```
+
+  `unset` each name it prints, or open a new terminal, before `docker compose up`.
+
 This setup is for local development. The API (8080) and SQL Server (1433) listen on `127.0.0.1` only,
 so other machines on the network cannot reach them, and the API speaks plain HTTP. To expose it, put a
 reverse proxy with TLS in front of it instead of changing the port bindings.
@@ -108,9 +133,12 @@ scheme from the proxy's `X-Forwarded-For` / `X-Forwarded-Proto` headers:
 ReverseProxy__KnownProxies__0: 10.0.0.5
 ```
 
-Only the listed addresses are trusted, and only the last hop (the one your proxy adds) is used, so a
-client cannot choose its own address or rate-limit bucket by sending these headers. With no proxy listed
-(the default) the headers are ignored. A value that is not an IP address stops the API at startup.
+Only the listed addresses are trusted, and only the last hop is used. That protects you only if your
+proxy **sets** the header itself: it must either replace any `X-Forwarded-For` the client sent, or append
+the address it saw the client connect from (nginx: `proxy_set_header X-Forwarded-For
+$proxy_add_x_forwarded_for;`, which appends). A proxy that passes the client's header on unchanged lets
+every request choose its own address and rate-limit bucket. With no proxy listed (the default) the headers
+are ignored. A value that is not an IP address stops the API at startup.
 
 ## Local development
 
