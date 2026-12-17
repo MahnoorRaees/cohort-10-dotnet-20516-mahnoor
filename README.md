@@ -61,6 +61,10 @@ A web-based task management system for organising, assigning and tracking tasks.
 - 🧭 **App shell**: sidebar (icon rail on tablets, tab bar on phones), breadcrumb, Admin-only links
 - 📊 **Dashboard** from `/api/dashboard/stats`: status counts, completion rate, due today / next 7 days,
   tasks by priority
+- ⚡ **Live updates (SignalR)**: when someone creates, edits, moves or deletes a task you can see, your
+  board, list, task page and dashboard update within a moment, without a reload. A badge in the top bar
+  shows Live / Reconnecting / Offline. Only signals travel; the data is re-read through the API with every
+  permission check ([ADR-0008](docs/adr/0008-realtime-task-updates.md))
 - 🌗 **System / Light / Dark** appearance
 - 🔒 **Session safety**: token in `sessionStorage` only, automatic sign-out on expiry or any `401`,
   strict Content-Security-Policy, self-hosted fonts, safe return-to-page after sign-in
@@ -252,6 +256,7 @@ dotnet ef database update -p src/TaskManagement.Api
 | GET | `/api/dashboard/stats` | Bearer | Dashboard numbers (own tasks; all tasks for Admin) |
 | GET | `/api/categories` | Bearer | All categories |
 | POST / PUT / DELETE | `/api/categories[/{id}]` | Admin | Manage categories (names are unique, case-insensitive) |
+| WS | `/hubs/tasks` | Bearer (header, or `access_token` query on this path only) | SignalR hub for live updates: receives `taskChanged { taskId, kind }` for tasks the user can see |
 | GET | `/health/live` | — | Process is running |
 | GET | `/health/ready` | — | Database is reachable |
 | GET | `/api/health` | — | Original JSON health endpoint (`{ status, timeUtc }`), kept for existing monitors; prefer `/health/live` |
@@ -336,5 +341,5 @@ First-time SonarQube setup (admin password, token) is in
 - [x] React foundation: design system, app shell, sign up/log in, dashboard, CI for the web app
 - [x] React screens: task list and Kanban board, task detail, new task, profile, admin
 - [x] SonarQube analysis (local server, one script for both projects, quality gate passed)
-- [ ] Real-time updates with SignalR
+- [x] Real-time updates with SignalR
 - [ ] Smart quick-add (natural-language task entry), export/import
