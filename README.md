@@ -95,6 +95,12 @@ run `docker compose up -d api` once, then set `ADMIN_RESET_PASSWORD` back to `fa
 [Configure secrets](#configure-secrets-one-time)). `docker compose down -v` also starts over, but it deletes
 every record.
 
+The API does not connect as `sa`. On every `docker compose up`, the short-lived `db-init` service
+creates (or updates) a login named `taskora_app` with the password in `APP_DB_PASSWORD`. That login can
+read, write and migrate `TaskManagementDb` only: it is not a server administrator and cannot reach other
+databases. `sa` is used only by `db-init` and the health check. Unlike `SA_PASSWORD`, you can change
+`APP_DB_PASSWORD` in `.env` at any time; the next `docker compose up -d` applies it.
+
 Two more things to know about `.env`:
 
 - **`SA_PASSWORD` is also set only once.** SQL Server stores it in the volume when the volume is first
@@ -105,18 +111,21 @@ Two more things to know about `.env`:
   ```bash
   read -rs NEW_SA_PASSWORD   # type the new password (same allowed characters); it is not shown or saved
   docker compose exec -e NEW_SA_PASSWORD="$NEW_SA_PASSWORD" sqlserver bash -c \
-    '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -Q "ALTER LOGIN sa WITH PASSWORD = N'\''$NEW_SA_PASSWORD'\''"'
+    '/opt/mssql-tools18/bin/sqlcmd -C -b -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -Q "ALTER LOGIN sa WITH PASSWORD = N'\''$NEW_SA_PASSWORD'\''"' \
+    && echo "Password changed. Now update SA_PASSWORD in .env."
   unset NEW_SA_PASSWORD
   ```
 
-  Then put the new value in `.env` and run `docker compose up -d`.
+  Only when it prints `Password changed.`, put the new value in `.env` and run `docker compose up -d`.
+  Any error (for example a password that does not meet SQL Server's rules) leaves the old password in
+  place, so keep `.env` as it is and try again.
 - **Your shell wins over `.env`.** Compose uses a variable exported in your terminal before the one in
   `.env`. If an old `SA_PASSWORD` or `JWT_KEY` is exported, edits to `.env` have no effect, and an exported
   `ADMIN_RESET_PASSWORD=true` would reset the admin password on every start. This prints
   only the names of any that are set, never their values:
 
   ```bash
-  env | grep -E '^(SA_PASSWORD|JWT_KEY|ADMIN_EMAIL|ADMIN_PASSWORD|ADMIN_RESET_PASSWORD)=' | cut -d= -f1
+  env | grep -E '^(SA_PASSWORD|APP_DB_PASSWORD|JWT_KEY|ADMIN_EMAIL|ADMIN_PASSWORD|ADMIN_RESET_PASSWORD)=' | cut -d= -f1
   ```
 
   `unset` each name it prints, or open a new terminal, before `docker compose up`.
@@ -146,8 +155,9 @@ are ignored. A value that is not an IP address stops the API at startup.
 ### Prerequisites
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
 - SQL Server: Express/Developer on Windows, or only the database from Docker. For Docker, first create
-  `.env` as in the [Quick start](#quick-start-docker-one-command) (it sets `SA_PASSWORD`), then run
-  `docker compose up sqlserver` and use the same `SA_PASSWORD` in the connection string below
+  `.env` as in the [Quick start](#quick-start-docker-one-command), then run `docker compose up -d db-init`
+  (it starts SQL Server and creates the `taskora_app` login) and use `APP_DB_PASSWORD` in the connection
+  string below
 
 ### Configure secrets (one time)
 
@@ -178,7 +188,7 @@ The default connection string uses Windows authentication against `localhost`. F
 (e.g. SQL Server in Docker), override it:
 
 ```bash
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" 'Server=localhost,1433;Database=TaskManagementDb;User Id=sa;Password=<SA_PASSWORD from .env>;TrustServerCertificate=True' --project src/TaskManagement.Api
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" 'Server=localhost,1433;Database=TaskManagementDb;User Id=taskora_app;Password=<APP_DB_PASSWORD from .env>;TrustServerCertificate=True' --project src/TaskManagement.Api
 ```
 
 Keep every value in single quotes, as above, so the shell does not expand `$` or `!` in it. Use the

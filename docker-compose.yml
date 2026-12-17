@@ -1,4 +1,5 @@
 # One-command local environment: SQL Server + Task Management API.
+# The API connects with its own login (taskora_app), created by db-init; 'sa' is only for admin tasks.
 #   1. cp .env.example .env   (then edit the values)
 #   2. docker compose up --build
 #   3. open http://localhost:8080/scalar
@@ -20,16 +21,31 @@ services:
       retries: 12
       start_period: 20s
 
+  # Creates the API's own login (least privilege), then exits. The API never uses 'sa'.
+  db-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: taskmanagement-db-init
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    entrypoint: ["/opt/mssql-tools18/bin/sqlcmd", "-C", "-b", "-S", "sqlserver,1433", "-U", "sa", "-i", "/db-init/create-app-login.sql"]
+    environment:
+      SQLCMDPASSWORD: ${SA_PASSWORD} # read by sqlcmd, so the password is not on its command line
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}
+    volumes:
+      - ./docker/db-init:/db-init:ro
+    restart: "no"
+
   api:
     build:
       context: ./backend
     container_name: taskmanagement-api
     depends_on:
-      sqlserver:
-        condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=TaskManagementDb;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=true"
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=TaskManagementDb;User Id=taskora_app;Password=${APP_DB_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=true"
       Jwt__Key: ${JWT_KEY:?Set JWT_KEY in .env}
       AdminSeed__Email: ${ADMIN_EMAIL:?Set ADMIN_EMAIL in .env}
       AdminSeed__Password: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}

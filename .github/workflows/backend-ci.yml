@@ -7,6 +7,7 @@ on:
       - "backend/**"
       - "docker-compose.yml"
       - ".env.example"
+      - "docker/**"
       - ".github/workflows/backend-ci.yml"
   push:
     branches: [main]
@@ -14,6 +15,7 @@ on:
       - "backend/**"
       - "docker-compose.yml"
       - ".env.example"
+      - "docker/**"
       - ".github/workflows/backend-ci.yml"
   workflow_dispatch:
 
