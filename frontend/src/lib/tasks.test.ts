@@ -78,5 +78,7 @@ describe('task dates', () => {
   it('treats API timestamps without a zone as UTC', () => {
     expect(formatDateTime('2026-12-16T10:00:00')).toBe(formatDateTime('2026-12-16T10:00:00Z'));
     expect(formatDateTime('not a date')).toBe('');
+    // A value that ends in an offset keeps it instead of being read as UTC.
+    expect(formatDateTime('2026-12-16T10:00:00+05:00')).toBe(formatDateTime('2026-12-16T05:00:00Z'));
   });
 });

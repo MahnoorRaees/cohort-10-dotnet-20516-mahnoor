@@ -1,6 +1,17 @@
 /** Client-side checks that mirror the API's validation attributes, so mistakes show before a round trip. */
 
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/**
+ * One "@", no spaces, and a dot inside the domain: the same shape the API accepts.
+ * Checked by hand instead of with a regex, so a long hostile input cannot make it backtrack.
+ */
+function looksLikeEmail(value: string): boolean {
+  if (/\s/.test(value)) return false;
+  const at = value.indexOf('@');
+  if (at <= 0 || at !== value.lastIndexOf('@')) return false;
+  const domain = value.slice(at + 1);
+  const dot = domain.indexOf('.', 1);
+  return dot !== -1 && dot < domain.length - 1;
+}
 
 export interface PasswordRules {
   length: boolean;
@@ -19,7 +30,7 @@ export function checkPassword(password: string): PasswordRules {
 export function validateEmail(email: string): string | undefined {
   const value = email.trim();
   if (!value) return 'Enter your email address.';
-  if (value.length > 256 || !emailPattern.test(value)) return 'Enter a valid email address.';
+  if (value.length > 256 || !looksLikeEmail(value)) return 'Enter a valid email address.';
   return undefined;
 }
 

@@ -1,7 +1,14 @@
 import { loadSession } from '../auth/session';
 import type { ProblemDetails } from './types';
 
-const baseUrl = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
+/** The API's origin without trailing slashes, so paths can be joined with a single "/". */
+function trimTrailingSlashes(url: string): string {
+  let end = url.length;
+  while (end > 0 && url[end - 1] === '/') end--;
+  return url.slice(0, end);
+}
+
+const baseUrl = trimTrailingSlashes(import.meta.env.VITE_API_URL ?? '');
 
 /** An error response from the API, with the server's message and field errors when it sent them. */
 export class ApiError extends Error {

@@ -151,7 +151,7 @@ export function formatDueDate(dueDate: string | null): string {
 
 /** Timestamps from the API are UTC; show them in the reader's own time zone. */
 export function formatDateTime(value: string): string {
-  const withZone = /[zZ]|[+-]\d\d:\d\d$/.test(value) ? value : `${value}Z`;
+  const withZone = /(?:[zZ]|[+-]\d\d:\d\d)$/.test(value) ? value : `${value}Z`;
   const date = new Date(withZone);
   return Number.isNaN(date.getTime()) ? '' : dateTimeFormat.format(date);
 }
