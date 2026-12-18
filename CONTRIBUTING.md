@@ -59,14 +59,18 @@ database. Two runs would pick the same name only if they started in the same sec
 matches your SQL Server. With the Docker database (SQL authentication):
 
 ```bash
-dotnet ef database update -p src/TaskManagement.Api \
-  --connection 'Server=localhost,1433;User Id=sa;Password=<current sa password>;TrustServerCertificate=True;Database='"$CHECK_DB"
+read -rs SA_PASSWORD_NOW   # type the current sa password; it is not shown or saved
+export ConnectionStrings__DefaultConnection="Server=localhost,1433;User Id=sa;Password=$SA_PASSWORD_NOW;TrustServerCertificate=True;Database=$CHECK_DB"
+dotnet ef database update -p src/TaskManagement.Api
+unset ConnectionStrings__DefaultConnection SA_PASSWORD_NOW
 ```
 
 This uses `sa`, because the check creates and drops its own database, which the API's `taskora_app`
-login is not allowed to do. `<current sa password>` is the one SQL Server has now: the value the volume
-was first created with, or the new one if you changed it with the README's password-change steps (which
-also tell you to put it in `.env`).
+login is not allowed to do. Type the password SQL Server has now: the value the volume was first created
+with, or the new one if you changed it with the README's password-change steps (which also tell you to
+put it in `.env`). The connection string goes to `dotnet ef` through an environment variable, which
+overrides `appsettings.json` and user-secrets, so the password never appears on a command line where
+other processes could read it. `unset` removes it from the terminal afterwards.
 
 With a local SQL Server and Windows authentication (the README default; change `Server=` if your
 instance has another name, e.g. `localhost\SQLEXPRESS`):
@@ -76,10 +80,9 @@ dotnet ef database update -p src/TaskManagement.Api \
   --connection "Server=localhost;Trusted_Connection=True;TrustServerCertificate=True;Database=$CHECK_DB"
 ```
 
-In the SQL authentication command the password stays in single quotes, so the shell does not expand
-characters such as `$` or `!` in it; only `$CHECK_DB` is expanded. Use the characters that
-`.env.example` allows (letters, digits and `! @ % _ - .`), so the value Compose gives SQL Server is the
-same one this command sends.
+In the SQL authentication steps, `read -rs` takes the password exactly as typed, so characters such as
+`$` or `!` in it are not expanded. Use the characters that `.env.example` allows (letters, digits and
+`! @ % _ - .`), so the value Compose gives SQL Server is the same one these steps send.
 
 Then delete that database, in the same terminal so `$CHECK_DB` still holds its name. With the Docker
 database (the password is read inside the container, so you do not type it):
