@@ -86,8 +86,11 @@ database (the password is read inside the container, so you do not type it):
 
 ```bash
 docker compose exec -e CHECK_DB="$CHECK_DB" sqlserver bash -c \
-  '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -Q "DROP DATABASE IF EXISTS [$CHECK_DB]"'
+  'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -C -b -S localhost -U sa -Q "DROP DATABASE IF EXISTS [$CHECK_DB]"'
 ```
+
+`SQLCMDPASSWORD` is read by `sqlcmd`, so the password is not on its command line, where other
+processes in the container could see it.
 
 With a local SQL Server, drop the database named in `$CHECK_DB` (`echo "$CHECK_DB"`) in SQL Server
 Management Studio.
