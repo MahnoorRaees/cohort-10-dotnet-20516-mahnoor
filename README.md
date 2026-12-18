@@ -99,7 +99,9 @@ The API does not connect as `sa`. On every `docker compose up`, the short-lived 
 creates (or updates) a login named `taskora_app` with the password in `APP_DB_PASSWORD`. That login can
 read, write and migrate `TaskManagementDb` only: it is not a server administrator and cannot reach other
 databases. `sa` is used only by `db-init` and the health check. Unlike `SA_PASSWORD`, you can change
-`APP_DB_PASSWORD` in `.env` at any time; the next `docker compose up -d` applies it.
+`APP_DB_PASSWORD` in `.env` at any time; the next `docker compose up -d` applies it. If you also run the
+API on your machine (see [Local development](#local-development)), set its connection string again with
+the new password, because user-secrets keep the old one.
 
 Two more things to know about `.env`:
 
@@ -110,15 +112,31 @@ Two more things to know about `.env`:
 
   ```bash
   read -rs NEW_SA_PASSWORD   # type the new password (same allowed characters); it is not shown or saved
-  docker compose exec -e NEW_SA_PASSWORD="$NEW_SA_PASSWORD" sqlserver bash -c \
-    '/opt/mssql-tools18/bin/sqlcmd -C -b -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -Q "ALTER LOGIN sa WITH PASSWORD = N'\''$NEW_SA_PASSWORD'\''"' \
+  export NEW_SA_PASSWORD     # passed to the container by name below, so it is never on a command line
+  docker compose exec -e NEW_SA_PASSWORD sqlserver bash -c \
+    'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -C -b -S localhost -U sa -Q "ALTER LOGIN sa WITH PASSWORD = N'\''\$(NEW_SA_PASSWORD)'\''"' \
     && echo "Password changed. Now update SA_PASSWORD in .env."
-  unset NEW_SA_PASSWORD
   ```
 
-  Only when it prints `Password changed.`, put the new value in `.env` and run `docker compose up -d`.
-  Any error (for example a password that does not meet SQL Server's rules) leaves the old password in
-  place, so keep `.env` as it is and try again.
+  Keep the new password somewhere safe (for example a password manager) before you run this. Neither
+  password appears in any process's arguments: `sqlcmd` reads the current one from `SQLCMDPASSWORD` and
+  the new one from the `NEW_SA_PASSWORD` environment variable.
+
+  Only when it prints `Password changed.`, put the new value in `.env`, run `docker compose up -d`, and
+  then `unset NEW_SA_PASSWORD`. Any error (for example a password that does not meet SQL Server's rules)
+  leaves the old password in place, so keep `.env` as it is and try again.
+
+  If the command was interrupted, or you are not sure whether it ran, ask SQL Server which password it
+  has now, in the same terminal:
+
+  ```bash
+  docker compose exec -e NEW_SA_PASSWORD sqlserver bash -c \
+    'SQLCMDPASSWORD="$NEW_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -C -b -S localhost -U sa -Q "SELECT 1" -o /dev/null' \
+    && echo "The new password is active." || echo "The new password is not active."
+  ```
+
+  If the new one is active, put it in `.env`; if not, the old one still works and `.env` stays as it is.
+  Do not delete the volume to recover: that also deletes every record in it.
 - **Your shell wins over `.env`.** Compose uses a variable exported in your terminal before the one in
   `.env`. If an old `SA_PASSWORD` or `JWT_KEY` is exported, edits to `.env` have no effect, and an exported
   `ADMIN_RESET_PASSWORD=true` would reset the admin password on every start. This prints
@@ -147,17 +165,27 @@ Only the listed addresses are trusted, and only the last hop is used. That prote
 proxy **sets** the header itself: it must either replace any `X-Forwarded-For` the client sent, or append
 the address it saw the client connect from (nginx: `proxy_set_header X-Forwarded-For
 $proxy_add_x_forwarded_for;`, which appends). A proxy that passes the client's header on unchanged lets
-every request choose its own address and rate-limit bucket. With no proxy listed (the default) the headers
-are ignored. A value that is not an IP address stops the API at startup.
+every request choose its own address and rate-limit bucket. The same goes for `X-Forwarded-Proto`: the
+proxy must set it from its own connection (nginx: `proxy_set_header X-Forwarded-Proto $scheme;`), never
+pass on a value the client sent, and must itself accept HTTPS only (redirect plain HTTP to HTTPS). With
+no proxy listed (the default) the headers are ignored. A value that is not an IP address stops the API at
+startup.
 
 ## Local development
 
 ### Prerequisites
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
 - SQL Server: Express/Developer on Windows, or only the database from Docker. For Docker, first create
-  `.env` as in the [Quick start](#quick-start-docker-one-command), then run `docker compose up -d db-init`
-  (it starts SQL Server and creates the `taskora_app` login) and use `APP_DB_PASSWORD` in the connection
-  string below
+  `.env` as in the [Quick start](#quick-start-docker-one-command), then start SQL Server and create the
+  `taskora_app` login, and wait for that to finish:
+
+  ```bash
+  docker compose up -d db-init && docker compose wait db-init && echo "The taskora_app login is ready."
+  ```
+
+  Go on only when it prints `The taskora_app login is ready.` If it does not, `docker compose logs db-init`
+  shows why (for example an `APP_DB_PASSWORD` that does not meet SQL Server's password rules). Then use
+  `APP_DB_PASSWORD` in the connection string below.
 
 ### Configure secrets (one time)
 
