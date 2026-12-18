@@ -99,9 +99,11 @@ The API does not connect as `sa`. On every `docker compose up`, the short-lived 
 creates (or updates) a login named `taskora_app` with the password in `APP_DB_PASSWORD`. That login can
 read, write and migrate `TaskManagementDb` only: it is not a server administrator and cannot reach other
 databases. `sa` is used only by `db-init` and the health check. Unlike `SA_PASSWORD`, you can change
-`APP_DB_PASSWORD` in `.env` at any time; the next `docker compose up -d` applies it. If you also run the
-API on your machine (see [Local development](#local-development)), set its connection string again with
-the new password, because user-secrets keep the old one.
+`APP_DB_PASSWORD` in `.env` at any time; the next `docker compose up -d` applies it. Then check that
+http://localhost:8080/health/ready reports `Healthy`. If it does not, put the old value back in `.env`
+and run `docker compose up -d` again: `db-init` sets the login back to it. If you also run the API on
+your machine (see [Local development](#local-development)), set its connection string again with the new
+password, because user-secrets keep the old one; then restart it and check `/health/ready` there too.
 
 Two more things to know about `.env`:
 
@@ -130,13 +132,18 @@ Two more things to know about `.env`:
   has now, in the same terminal:
 
   ```bash
-  docker compose exec -e NEW_SA_PASSWORD sqlserver bash -c \
-    'SQLCMDPASSWORD="$NEW_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -C -b -S localhost -U sa -Q "SELECT 1" -o /dev/null' \
-    && echo "The new password is active." || echo "The new password is not active."
+  docker compose exec -e NEW_SA_PASSWORD sqlserver bash -c '
+    check() { SQLCMDPASSWORD="$1" /opt/mssql-tools18/bin/sqlcmd -C -b -S localhost -U sa -Q "SELECT 1" -o /dev/null; }
+    if check "$NEW_SA_PASSWORD"; then echo "The new password is active."
+    elif check "$MSSQL_SA_PASSWORD"; then echo "The old password is still active."
+    else echo "Could not confirm either password."; fi'
   ```
 
-  If the new one is active, put it in `.env`; if not, the old one still works and `.env` stays as it is.
-  Do not delete the volume to recover: that also deletes every record in it.
+  It tries both passwords and reports only what one of them proved. If the new one is active, put it in
+  `.env`; if the old one is, keep `.env` as it is. `Could not confirm either password.` (or no output at
+  all) proves nothing: SQL Server may still be starting or not running. Check `docker compose ps`, wait
+  until `sqlserver` is running, and run the check again. Do not delete the volume to recover: that also
+  deletes every record in it.
 - **Your shell wins over `.env`.** Compose uses a variable exported in your terminal before the one in
   `.env`. If an old `SA_PASSWORD` or `JWT_KEY` is exported, edits to `.env` have no effect, and an exported
   `ADMIN_RESET_PASSWORD=true` would reset the admin password on every start. This prints
@@ -218,6 +225,9 @@ The default connection string uses Windows authentication against `localhost`. F
 ```bash
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" 'Server=localhost,1433;Database=TaskManagementDb;User Id=taskora_app;Password=<APP_DB_PASSWORD from .env>;TrustServerCertificate=True' --project src/TaskManagement.Api
 ```
+
+If you set this up earlier with `User Id=sa`, run the command above to replace it: the API should not
+connect as `sa`, and that saved value stops working when the `sa` password changes.
 
 Keep every value in single quotes, as above, so the shell does not expand `$` or `!` in it. Use the
 same characters as in `.env` (letters, digits and `! @ % _ - .`) for the JWT key and the passwords;
