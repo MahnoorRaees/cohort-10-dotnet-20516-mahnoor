@@ -770,4 +770,47 @@ public sealed class TaskServiceTests : IDisposable
         Assert.True(page.HasNextPage);
         Assert.True(page.HasPreviousPage);
     }
+
+    // ---------- export ----------
+
+    [Fact]
+    public async Task Export_UsesVisibilityFiltersAndSort_AndIgnoresPaging()
+    {
+        AddTask(_db, "Alice low", AliceId, priority: TaskPriority.Low);
+        AddTask(_db, "Alice critical", AliceId, priority: TaskPriority.Critical);
+        AddTask(_db, "Alice done", AliceId, status: TaskItemStatus.Completed);
+        AddTask(_db, "Bob's", BobId, priority: TaskPriority.Critical);
+
+        var export = await _service.ExportTasksAsync(new TaskQuery
+        {
+            Status = TaskItemStatus.Pending,
+            SortBy = TaskSortField.Priority,
+            SortDirection = SortDirection.Desc,
+            Page = 5,
+            PageSize = 1,
+        });
+
+        Assert.False(export.Truncated);
+        Assert.Equal(["Alice critical", "Alice low"], export.Tasks.Select(t => t.Title));
+    }
+
+    [Fact]
+    public async Task Export_StopsAtTheLimit_AndSaysSo()
+    {
+        _db.Tasks.AddRange(Enumerable.Range(1, TaskService.MaxExportRows + 1)
+            .Select(i => new TaskItem { Title = $"Task {i}", CreatedByUserId = AliceId }));
+        await _db.SaveChangesAsync();
+        _db.ChangeTracker.Clear();
+
+        var export = await _service.ExportTasksAsync(new TaskQuery());
+
+        Assert.True(export.Truncated);
+        Assert.Equal(TaskService.MaxExportRows, export.Tasks.Count);
+    }
+
+    [Fact]
+    public async Task Export_NullQuery_Throws()
+    {
+        await Assert.ThrowsAsync<ArgumentNullException>(() => _service.ExportTasksAsync(null!));
+    }
 }

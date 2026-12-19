@@ -240,6 +240,40 @@ public sealed class TaskEndpointsTests
     }
 
     [Fact]
+    public async Task Export_ReturnsOnlyTheCallersTasks_AsACsvFile()
+    {
+        var (owner, _) = await ApiClient.NewUserAsync(_factory);
+        var (other, _) = await ApiClient.NewUserAsync(_factory);
+        await CreateTaskAsync(owner, new CreateTaskRequest { Title = "=Exported, safely" });
+        await CreateTaskAsync(other, new CreateTaskRequest { Title = "Someone else's" });
+
+        var response = await owner.GetAsync("/api/tasks/export?sortBy=Title&sortDirection=Asc");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("text/csv", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("attachment", response.Content.Headers.ContentDisposition?.DispositionType);
+        Assert.StartsWith("tasks-", response.Content.Headers.ContentDisposition?.FileNameStar ?? response.Content.Headers.ContentDisposition?.FileName, StringComparison.Ordinal);
+        Assert.Equal("false", Assert.Single(response.Headers.GetValues("X-Export-Truncated")));
+
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+        Assert.Equal(new byte[] { 0xEF, 0xBB, 0xBF }, bytes[..3]);
+        var csv = System.Text.Encoding.UTF8.GetString(bytes[3..]);
+        Assert.StartsWith("Id,Title,Description,Status,Priority,DueDate,Category,AssignedTo,CreatedBy,CreatedAtUtc,CompletedAtUtc\r\n", csv, StringComparison.Ordinal);
+        Assert.Contains("\"'=Exported, safely\"", csv, StringComparison.Ordinal);
+        Assert.DoesNotContain("Someone else's", csv, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Export_InvalidFilter_Returns400()
+    {
+        var (client, _) = await ApiClient.NewUserAsync(_factory);
+
+        var response = await client.GetAsync("/api/tasks/export?dueFrom=2027-02-01&dueTo=2027-01-01");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Categories_AnyoneCanRead_OnlyAdminCanWrite()
     {
         var (user, _) = await ApiClient.NewUserAsync(_factory);
@@ -322,6 +356,7 @@ public sealed class TaskEndpointsTests
     [InlineData("/api/dashboard/stats")]
     [InlineData("/api/dashboard/admin")]
     [InlineData("/api/dashboard/me")]
+    [InlineData("/api/tasks/export")]
     [InlineData("/api/categories")]
     public async Task ProtectedEndpoints_WithoutToken_Return401(string url)
     {

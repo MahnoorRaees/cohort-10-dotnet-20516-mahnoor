@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using Serilog;
+using TaskManagement.Api.Controllers;
 using TaskManagement.Api.Data;
 using TaskManagement.Api.Extensions;
 using TaskManagement.Api.Middleware;
@@ -76,7 +77,7 @@ try
         .WithOrigins(allowedOrigins)
         .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
         .WithHeaders("Authorization", "Content-Type", "X-Requested-With", "X-SignalR-User-Agent")
-        .WithExposedHeaders("Location", "Retry-After")));
+        .WithExposedHeaders("Location", "Retry-After", "Content-Disposition", TasksController.ExportTruncatedHeader)));
 
     var app = builder.Build();
 

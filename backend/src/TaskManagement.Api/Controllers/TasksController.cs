@@ -1,7 +1,10 @@
+using System.Globalization;
+using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TaskManagement.Api.DTOs.Common;
 using TaskManagement.Api.DTOs.Tasks;
+using TaskManagement.Api.Export;
 using TaskManagement.Api.Services;
 
 namespace TaskManagement.Api.Controllers;
@@ -27,6 +30,28 @@ public sealed class TasksController : ControllerBase
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PagedResult<TaskDto>>> GetTasks([FromQuery] TaskQuery query, CancellationToken cancellationToken) =>
         Ok(await _taskService.GetTasksAsync(query, cancellationToken));
+
+    /// <summary>Header set to "true" when the export hit <see cref="TaskService.MaxExportRows"/>.</summary>
+    public const string ExportTruncatedHeader = "X-Export-Truncated";
+
+    /// <summary>
+    /// The visible tasks that match the same filters and sort as the list, as a CSV file (paging is
+    /// ignored; at most <see cref="TaskService.MaxExportRows"/> rows).
+    /// </summary>
+    [HttpGet("export")]
+    [Produces("text/csv")]
+    [ProducesResponseType<FileContentResult>(StatusCodes.Status200OK, "text/csv")]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    public async Task<IActionResult> ExportTasks([FromQuery] TaskQuery query, CancellationToken cancellationToken)
+    {
+        var export = await _taskService.ExportTasksAsync(query, cancellationToken);
+        Response.Headers[ExportTruncatedHeader] = export.Truncated ? "true" : "false";
+
+        // The byte order mark makes Excel read the file as UTF-8 (names with accents, the arrow in "→").
+        var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(TaskCsv.Write(export.Tasks))).ToArray();
+        var fileName = $"tasks-{DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.csv";
+        return File(bytes, "text/csv; charset=utf-8", fileName);
+    }
 
     /// <summary>Gets one task. Returns 404 for tasks the caller is not allowed to see.</summary>
     [HttpGet("{id:int}")]

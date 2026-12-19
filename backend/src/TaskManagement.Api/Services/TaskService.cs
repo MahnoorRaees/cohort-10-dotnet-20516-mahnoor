@@ -15,6 +15,12 @@ public interface ITaskService
 {
     Task<PagedResult<TaskDto>> GetTasksAsync(TaskQuery query, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Every visible task that matches the filters, in the requested order, up to
+    /// <see cref="TaskService.MaxExportRows"/>. Paging is ignored.
+    /// </summary>
+    Task<TaskExport> ExportTasksAsync(TaskQuery query, CancellationToken cancellationToken = default);
+
     Task<TaskDto> GetTaskAsync(int taskId, CancellationToken cancellationToken = default);
 
     Task<TaskDto> CreateTaskAsync(CreateTaskRequest request, CancellationToken cancellationToken = default);
@@ -63,9 +69,42 @@ public sealed class TaskService : ITaskService
 
     private DateTime TodayUtc => UtcNow.Date;
 
+    /// <summary>The most rows one export returns, so a single request cannot read an unbounded table.</summary>
+    public const int MaxExportRows = 5000;
+
     public async Task<PagedResult<TaskDto>> GetTasksAsync(TaskQuery query, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);
+
+        var tasks = FilterTasks(query);
+        var totalCount = await tasks.CountAsync(cancellationToken);
+
+        var items = await ApplySorting(tasks, query.SortBy, query.SortDirection)
+            .Skip((query.Page - 1) * query.PageSize)
+            .Take(query.PageSize)
+            .Select(ToDto())
+            .ToListAsync(cancellationToken);
+
+        return new PagedResult<TaskDto>(items, query.Page, query.PageSize, totalCount);
+    }
+
+    public async Task<TaskExport> ExportTasksAsync(TaskQuery query, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+
+        // One row more than the limit tells whether anything was left out, without a second COUNT.
+        var rows = await ApplySorting(FilterTasks(query), query.SortBy, query.SortDirection)
+            .Take(MaxExportRows + 1)
+            .Select(ToDto())
+            .ToListAsync(cancellationToken);
+
+        var truncated = rows.Count > MaxExportRows;
+        return new TaskExport(truncated ? rows.GetRange(0, MaxExportRows) : rows, truncated);
+    }
+
+    /// <summary>The visible tasks that match the filters of <paramref name="query"/> (no sorting or paging).</summary>
+    private IQueryable<TaskItem> FilterTasks(TaskQuery query)
+    {
 
         // Due dates are stored as dates (midnight), so compare whole days: a bound with a time part
         // must not exclude a task due on that day.
@@ -120,15 +159,7 @@ public sealed class TaskService : ITaskService
             tasks = tasks.Where(t => t.DueDate < today && t.Status != TaskItemStatus.Completed);
         }
 
-        var totalCount = await tasks.CountAsync(cancellationToken);
-
-        var items = await ApplySorting(tasks, query.SortBy, query.SortDirection)
-            .Skip((query.Page - 1) * query.PageSize)
-            .Take(query.PageSize)
-            .Select(ToDto())
-            .ToListAsync(cancellationToken);
-
-        return new PagedResult<TaskDto>(items, query.Page, query.PageSize, totalCount);
+        return tasks;
     }
 
     public async Task<TaskDto> GetTaskAsync(int taskId, CancellationToken cancellationToken = default)

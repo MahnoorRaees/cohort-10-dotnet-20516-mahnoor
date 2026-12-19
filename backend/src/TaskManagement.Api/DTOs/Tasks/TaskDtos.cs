@@ -26,3 +26,6 @@ public sealed record TaskDto(
 public sealed record TaskPermissionsDto(bool CanEdit, bool CanChangeStatus, bool CanDelete);
 
 public sealed record ActivityDto(long Id, string Action, string Details, UserSummaryDto? User, DateTime CreatedAt);
+
+/// <summary>The rows of a CSV export, and whether the export limit left some out.</summary>
+public sealed record TaskExport(IReadOnlyList<TaskDto> Tasks, bool Truncated);
