@@ -15,8 +15,6 @@ namespace TaskManagement.Api.Data.Migrations
     {
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
-            ArgumentNullException.ThrowIfNull(modelBuilder);
-
 #pragma warning disable 612, 618
             modelBuilder
                 .HasAnnotation("ProductVersion", "10.0.16")
@@ -233,6 +231,10 @@ namespace TaskManagement.Api.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("SeedPasswordHash")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<int>("TokenVersion")
                         .IsConcurrencyToken()

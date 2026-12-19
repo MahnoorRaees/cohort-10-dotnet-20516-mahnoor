@@ -41,3 +41,18 @@ In each case the old tokens must stop working immediately, not up to 60 minutes 
   the rollout is complete. Rotating the signing key (`Jwt:Key`) does not close that gap on its own: it
   only invalidates old tokens on instances that already use the new key. It is safe once no instance
   still validates tokens with the old key.
+- **Rollbacks can bring old tokens back.** Two operations undo revocations:
+  - running an older build without this check (it accepts any token that is signed and not expired);
+  - reverting the migration that added `TokenVersion` and applying it again, which sets every
+    version back to 0, so tokens revoked from version 0 match again.
+
+  After either one, **rotate `Jwt:Key`** once every instance runs the current build. Every token issued
+  before is then rejected, revoked or not, and users sign in again. Tokens live at most 60 minutes, so
+  only tokens issued in the last hour are at risk, and rotating the key removes even those.
+- The check runs once per request, when the token is validated. A request that passed it just before
+  the account was deleted can still finish its own write; every later request with that token gets
+  `401`. Closing that window would need a lock on the user row in every write, which this app does not
+  need: the deleted account can make no further request.
+- The admin recovery switch (`AdminSeed:ResetPassword`) applies each configured password once. The
+  admin row keeps a hash of the seed password last applied (`SeedPasswordHash`), so a restart with the
+  switch still on does not undo a password the admin chose later, and does not revoke its tokens again.
