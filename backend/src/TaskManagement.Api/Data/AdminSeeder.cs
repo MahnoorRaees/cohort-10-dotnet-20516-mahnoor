@@ -67,11 +67,13 @@ public sealed class AdminSeeder
             return;
         }
 
+        var passwordHash = _passwordHasher.Hash(_options.Password);
         _db.Users.Add(new User
         {
             FullName = _options.FullName,
             Email = email,
-            PasswordHash = _passwordHasher.Hash(_options.Password),
+            PasswordHash = passwordHash,
+            SeedPasswordHash = passwordHash,
             Role = UserRole.Admin,
         });
 
@@ -79,7 +81,10 @@ public sealed class AdminSeeder
         _logger.AdminSeeded();
     }
 
-    /// <summary>Recovery path for an admin that cannot log in, e.g. after the login length limit.</summary>
+    /// <summary>
+    /// Recovery path for an admin that cannot log in. It applies each configured password once:
+    /// restarting with the switch still on does not reset the password again.
+    /// </summary>
     private async Task ResetAdminPasswordAsync(User admin, string email, CancellationToken cancellationToken)
     {
         if (admin.Email != email)
@@ -89,7 +94,17 @@ public sealed class AdminSeeder
             return;
         }
 
-        admin.PasswordHash = _passwordHasher.Hash(_options.Password!);
+        if (admin.SeedPasswordHash is not null && _passwordHasher.Verify(_options.Password!, admin.SeedPasswordHash))
+        {
+            // This configured password was already applied once. Applying it again on every restart
+            // would undo a password the admin chose since then, so a reset needs a new password.
+            _logger.AdminPasswordResetAlreadyApplied(admin.Id);
+            return;
+        }
+
+        var passwordHash = _passwordHasher.Hash(_options.Password!);
+        admin.PasswordHash = passwordHash;
+        admin.SeedPasswordHash = passwordHash;
         admin.TokenVersion++; // sign the admin out everywhere
         await _db.SaveChangesAsync(cancellationToken);
         _logger.AdminPasswordReset(admin.Id);
