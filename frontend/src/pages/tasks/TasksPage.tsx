@@ -8,6 +8,8 @@ import { usersApi } from '../../api/users';
 import { useAuth } from '../../auth/useAuth';
 import { Icon } from '../../components/Icon';
 import { readFilters, statusLabels, toQuery, writeFilters, type TaskFilters } from '../../lib/tasks';
+import { ImportExport } from './ImportExport';
+import { QuickAdd } from './QuickAdd';
 import { TaskBoard } from './TaskBoard';
 import { TaskTable } from './TaskTable';
 import { TaskToolbar } from './TaskToolbar';
@@ -122,6 +124,18 @@ export function TasksPage() {
             <Icon name="plus" /> New task
           </Link>
         </div>
+      </div>
+
+      <div className="tasks-tools">
+        <QuickAdd
+          categories={categories.data ?? []}
+          onCreated={(task) => setNotice({ kind: 'ok', text: `“${task.title}” added.` })}
+        />
+        <ImportExport
+          query={toQuery(filters, isAdmin)}
+          categories={categories.data ?? []}
+          onNotice={setNotice}
+        />
       </div>
 
       <TaskToolbar

@@ -70,6 +70,13 @@ A web-based task management system for organising, assigning and tracking tasks.
   board, list, task page and dashboard update within a moment, without a reload. A badge in the top bar
   shows Live / Reconnecting / Offline. Only signals travel; the data is re-read through the API with every
   permission check ([ADR-0008](docs/adr/0008-realtime-task-updates.md))
+- ✨ **Smart quick-add**: type one line such as `Send the report friday !high #Work`. A preview shows the
+  title, due date (today, tomorrow, a weekday, `next week`, `in 3 days` or `2027-01-05`), priority and
+  category before anything is saved
+- 📤 **CSV export** of the tasks the current filters show (up to 5,000; UTF-8 for Excel; cells that would
+  run as spreadsheet formulas are defused) and 📥 **CSV import** with a preview: every row is checked
+  first, bad lines are listed and left out, and each task is created through the normal API with all
+  its rules. An exported file imports as it is (up to 200 tasks, 512 KB)
 - 🌗 **System / Light / Dark** appearance
 - 🔒 **Session safety**: token in `sessionStorage` only, automatic sign-out on expiry or any `401`,
   strict Content-Security-Policy, self-hosted fonts, safe return-to-page after sign-in
@@ -314,6 +321,7 @@ dotnet ef database update -p src/TaskManagement.Api
 | GET | `/api/users?search=` | Admin | List users (e.g. to choose an assignee) |
 | DELETE | `/api/users/{id}` | Admin | Soft-delete a user and sign them out everywhere |
 | GET | `/api/tasks` | Bearer | List visible tasks. Query: `search`, `status`, `priority`, `categoryId`, `assignedToUserId` (Admin), `dueFrom`, `dueTo`, `overdue`, `sortBy`, `sortDirection`, `page`, `pageSize` (1–100) |
+| GET | `/api/tasks/export` | Bearer | CSV of the visible tasks matching the same filters and sort as the list (paging ignored, at most 5,000 rows; `X-Export-Truncated` says if more matched) |
 | GET | `/api/tasks/{id}` | Bearer | Task detail, including the caller's `permissions` |
 | POST | `/api/tasks` | Bearer | Create a task (Users can only assign to themselves) |
 | PUT | `/api/tasks/{id}` | Creator / Admin | Update every field; `409` if another request changed or deleted the task while this one was being processed |
@@ -412,4 +420,4 @@ First-time SonarQube setup (admin password, token) is in
 - [x] SonarQube analysis (local server, one script for both projects, quality gate passed)
 - [x] Real-time updates with SignalR
 - [x] Separate Admin and User dashboards
-- [ ] Smart quick-add (natural-language task entry), export/import
+- [x] Smart quick-add (natural-language task entry), CSV export and import

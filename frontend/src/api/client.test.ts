@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { authResponse, json, problem, sara } from '../test/utils';
 import { saveSession } from '../auth/session';
-import { ApiError, UNAUTHORIZED_EVENT, apiRequest } from './client';
+import { ApiError, UNAUTHORIZED_EVENT, apiDownload, apiRequest, downloadName } from './client';
 
 describe('apiRequest', () => {
   it('sends JSON with the bearer token and without cookies', async () => {
@@ -100,5 +100,52 @@ describe('apiRequest', () => {
   it('returns nothing for 204', async () => {
     vi.stubGlobal('fetch', async () => new Response(null, { status: 204 }));
     await expect(apiRequest('/api/x', { method: 'DELETE' })).resolves.toBeUndefined();
+  });
+});
+
+describe('apiDownload', () => {
+  it('fetches a file with the token and reads its name and headers', async () => {
+    saveSession(authResponse(sara));
+    const fetchMock = vi.fn(
+      async () =>
+        new Response('Id,Title\r\n', {
+          status: 200,
+          headers: {
+            'Content-Type': 'text/csv; charset=utf-8',
+            'Content-Disposition':
+              "attachment; filename=tasks-2026-12-23.csv; filename*=UTF-8''tasks-2026-12-23.csv",
+            'X-Export-Truncated': 'false',
+          },
+        }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const file = await apiDownload('/api/tasks/export', 'tasks.csv');
+
+    expect(file.fileName).toBe('tasks-2026-12-23.csv');
+    expect(file.headers.get('X-Export-Truncated')).toBe('false');
+    expect(await file.blob.text()).toBe('Id,Title\r\n');
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(init.headers).toMatchObject({ Authorization: 'Bearer token-for-2' });
+  });
+
+  it('turns an error response into an ApiError', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => problem(400, 'DueFrom must be on or before DueTo.')),
+    );
+    await expect(apiDownload('/api/tasks/export', 'tasks.csv')).rejects.toMatchObject({
+      status: 400,
+      message: 'DueFrom must be on or before DueTo.',
+    });
+  });
+});
+
+describe('downloadName', () => {
+  it('keeps only safe characters, and falls back when there is no name', () => {
+    expect(downloadName('attachment; filename="report.csv"', 'x.csv')).toBe('report.csv');
+    expect(downloadName("attachment; filename*=UTF-8''..%2F..%2Fetc%2Fpasswd", 'x.csv')).toBe('etc_passwd');
+    expect(downloadName(null, 'x.csv')).toBe('x.csv');
+    expect(downloadName('attachment; filename="..."', 'x.csv')).toBe('x.csv');
   });
 });

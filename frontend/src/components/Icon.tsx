@@ -21,6 +21,8 @@ const paths = {
   next: 'M9 6l6 6-6 6',
   prev: 'M15 6l-6 6 6 6',
   close: 'M6 6l12 12M18 6L6 18',
+  download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
+  upload: 'M12 20V9M7 14l5-5 5 5M5 4h14',
 } as const;
 
 export type IconName = keyof typeof paths;

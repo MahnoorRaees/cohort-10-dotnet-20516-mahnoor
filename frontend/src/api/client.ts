@@ -91,8 +91,9 @@ export interface RequestOptions {
   anonymous?: boolean;
 }
 
-export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' };
+/** Sends a request with the session's token and turns an error response into an ApiError. */
+async function send(path: string, options: RequestOptions, accept: string): Promise<Response> {
+  const headers: Record<string, string> = { Accept: accept };
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
 
   const token = options.anonymous ? null : (loadSession()?.token ?? null);
@@ -118,7 +119,40 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     if (response.status === 401 && !options.anonymous) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
     throw error;
   }
+  return response;
+}
 
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const response = await send(path, options, 'application/json');
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
+}
+
+export interface Download {
+  blob: Blob;
+  fileName: string;
+  /** The response's headers, for extra details such as a truncation flag. */
+  headers: Headers;
+}
+
+/** The file name from Content-Disposition, reduced to safe characters; the fallback otherwise. */
+export function downloadName(header: string | null, fallback: string): string {
+  const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(header ?? '');
+  const raw = match?.[1] ? decodeURIComponent(match[1]) : '';
+  const safe = raw.replace(/[^\w.-]+/g, '_').replace(/^[._]+/, '');
+  return safe || fallback;
+}
+
+/** Downloads a file (for example a CSV export) with the session's token. */
+export async function apiDownload(
+  path: string,
+  fallbackName: string,
+  signal?: AbortSignal,
+): Promise<Download> {
+  const response = await send(path, { signal }, 'text/csv, application/problem+json');
+  return {
+    blob: await response.blob(),
+    fileName: downloadName(response.headers.get('Content-Disposition'), fallbackName),
+    headers: response.headers,
+  };
 }

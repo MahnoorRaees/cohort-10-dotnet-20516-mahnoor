@@ -1,4 +1,4 @@
-import { apiRequest } from './client';
+import { apiDownload, apiRequest } from './client';
 import type {
   Activity,
   CreateTaskRequest,
@@ -34,4 +34,10 @@ export const tasksApi = {
   changeStatus: (id: number, status: TaskStatus) =>
     apiRequest<Task>(`${taskPath(id)}/status`, { method: 'PATCH', body: { status } }),
   remove: (id: number) => apiRequest<undefined>(taskPath(id), { method: 'DELETE' }),
+  /** CSV of every visible task matching the filters (paging is ignored by the API). */
+  exportCsv: (query: TaskQuery) =>
+    apiDownload(
+      `/api/tasks/export${taskQueryString({ ...query, page: undefined, pageSize: undefined })}`,
+      'tasks.csv',
+    ),
 };
