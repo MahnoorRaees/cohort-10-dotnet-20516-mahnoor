@@ -99,15 +99,30 @@ The API does not connect as `sa`. On every `docker compose up`, the short-lived 
 creates (or updates) a login named `taskora_app` with the password in `APP_DB_PASSWORD`. That login can
 read, write and migrate `TaskManagementDb` only: it is not a server administrator and cannot reach other
 databases. `sa` is used only by `db-init` and the health check. Unlike `SA_PASSWORD`, you can change
-`APP_DB_PASSWORD` in `.env` at any time; the next `docker compose up -d` applies it. Then check that
-http://localhost:8080/health/ready reports `Healthy`. If it does not, put the old value back in `.env`
-and run `docker compose up -d` again: `db-init` sets the login back to it. If you also run the API on
-your machine (see [Local development](#local-development)), set its connection string again with the new
-password, because user-secrets keep the old one; then restart it and check `/health/ready` there too.
+`APP_DB_PASSWORD` in `.env` at any time. After editing `.env`:
+
+```bash
+docker compose up -d --force-recreate db-init api
+docker compose run --rm --no-deps --entrypoint bash db-init -c \
+  'SQLCMDPASSWORD="$APP_DB_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -C -b -S sqlserver,1433 -U taskora_app -d TaskManagementDb -Q "SELECT 1" -o /dev/null' \
+  && echo "taskora_app accepts the new password."
+```
+
+The first command sets the login to the new value and starts a new API process, which opens new
+connections with it. The second opens a fresh connection as `taskora_app` with the value from `.env`,
+so it proves the new password itself (an API that is already running could still look healthy on
+connections it opened earlier). When it prints `taskora_app accepts the new password.`, check that
+http://localhost:8080/health/ready reports `Healthy`. If either step fails, put the old value back in
+`.env` and run both commands again: `db-init` sets the login back to it. If you also run the API on your
+machine (see [Local development](#local-development)), set its connection string again with the new
+password, because user-secrets keep the old one; then restart it, so it drops its old connections, and
+check `/health/ready` there too.
 
 Two more things to know about `.env`:
 
-- **`SA_PASSWORD` is also set only once.** SQL Server stores it in the volume when the volume is first
+- **`SA_PASSWORD` is also set only once.** Before you change it: if an API on your machine still connects
+  as `sa` (an older setup), switch it to `taskora_app` first, as in [Local development](#local-development).
+  SQL Server stores the `sa` password in the volume when the volume is first
   created. If you change it in `.env` later, the health check and the API use the new value, the database
   still expects the old one, and the API never starts. Keep the original value, or change the password
   inside SQL Server first, while `.env` still holds the old one, and only then edit `.env`:
