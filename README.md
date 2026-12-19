@@ -19,6 +19,7 @@ A web-based task management system for organising, assigning and tracking tasks.
 
 ## Contents
 - [Features](#features)
+- [Screenshots](#screenshots)
 - [Quick start (Docker, one command)](#quick-start-docker-one-command)
 - [Local development](#local-development)
 - [API endpoints](#api-endpoints)
@@ -82,7 +83,25 @@ A web-based task management system for organising, assigning and tracking tasks.
   strict Content-Security-Policy, self-hosted fonts, safe return-to-page after sign-in
   ([ADR-0007](docs/adr/0007-frontend-session-and-csp.md))
 
-**In progress:** see the [Roadmap](#roadmap).
+## Screenshots
+
+| Admin dashboard | User dashboard |
+|---|---|
+| ![Admin dashboard: stats, team, workload per person and recent activity](docs/screenshots/dashboard-admin.webp) | ![User dashboard: stats, my work, up next and recent activity](docs/screenshots/dashboard-user.webp) |
+
+| Kanban board | Smart quick-add |
+|---|---|
+| ![Kanban board with Pending, In progress and Completed columns](docs/screenshots/kanban.webp) | ![Quick add showing the parsed title, due date, priority and category](docs/screenshots/quick-add.webp) |
+
+| Task detail and history | Admin: users |
+|---|---|
+| ![Task detail with status, due date, people and the activity history](docs/screenshots/task-detail.webp) | ![Admin page listing users with their role](docs/screenshots/admin-users.webp) |
+
+| Sign in | Phone, dark mode |
+|---|---|
+| ![Sign-in page](docs/screenshots/login.webp) | <img src="docs/screenshots/phone-dark.webp" alt="User dashboard on a phone in dark mode" width="300"> |
+
+The screenshots use sample data. A walk-through for a live demo is in [docs/DEMO.md](docs/DEMO.md).
 
 ## Quick start (Docker, one command)
 
@@ -382,7 +401,7 @@ First-time SonarQube setup (admin password, token) is in
 | Integration tests | `WebApplicationFactory`: the real HTTP pipeline (validation, JWT, roles, revoked tokens, ProblemDetails, security headers) |
 | End-to-end check | Every endpoint exercised against a real SQL Server 2022 before each pull request |
 | Static analysis | .NET analyzers (Recommended set) + `.editorconfig`, **warnings are errors**; ESLint (`strict` rules) for the web app |
-| SonarQube | Both projects pass the default *Sonar way* quality gate with **0 bugs, 0 vulnerabilities, 0 security hotspots, 0 code smells, 0% duplication** and A ratings; test coverage about 88% in each |
+| SonarQube | Both projects pass the default *Sonar way* quality gate with **0 bugs, 0 vulnerabilities, 0 security hotspots, 0 code smells, 0% duplication** and A ratings; test coverage about 91% (API) and 89% (web app) |
 | Reproducible builds | NuGet lock files; CI and Docker restore in locked mode |
 | CI | GitHub Actions. Backend: format, build, test, coverage summary, Docker image build. Frontend: dependency audit, format, lint, type-check, tests with coverage, build |
 
@@ -399,8 +418,12 @@ First-time SonarQube setup (admin password, token) is in
 ├── frontend/                 React 19 + Vite + TypeScript web app (see frontend/README.md)
 ├── docs/
 │   ├── ARCHITECTURE.md       Diagrams: system, pipeline, ER model, auth flow
+│   ├── DEMO.md               Step-by-step demo script with sample data
+│   ├── screenshots/          Images used in this README
 │   └── adr/                  Architecture Decision Records
-├── scripts/sonar-scan.sh    SonarQube analysis for both projects
+├── scripts/
+│   ├── sonar-scan.sh         SonarQube analysis for both projects
+│   └── demo-seed.mjs         Sample users and tasks for a local demo (docs/DEMO.md)
 ├── docker-compose.yml
 ├── docker-compose.sonar.yml  Local SonarQube server
 └── CONTRIBUTING.md           Branching, commits, PR checklist
