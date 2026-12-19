@@ -43,8 +43,8 @@ README's [Local development](README.md#local-development) section first.
 
 Use a **fresh, throwaway database** where the new or edited migration has not been applied yet. EF Core
 records applied migrations by ID, so re-running `database update` on a database that already has an
-edited migration skips it and tests nothing. Give the check its own database name, so your existing
-database is never touched. In one Bash terminal (on Windows, Git Bash), from `backend/`:
+edited migration skips it and tests nothing. Give the check its own database name, so it targets a new
+database and not your existing one. In one Bash terminal (on Windows, Git Bash), from `backend/`:
 
 ```bash
 # A name that is practically unique: the time plus 48 random bits (12 hex characters).
@@ -59,10 +59,11 @@ database. Two runs would pick the same name only if they started in the same sec
 matches your SQL Server. With the Docker database (SQL authentication):
 
 ```bash
-read -rs SA_PASSWORD_NOW   # type the current sa password; it is not shown or saved
-export ConnectionStrings__DefaultConnection="Server=localhost,1433;User Id=sa;Password=$SA_PASSWORD_NOW;TrustServerCertificate=True;Database=$CHECK_DB"
-dotnet ef database update -p src/TaskManagement.Api
-unset ConnectionStrings__DefaultConnection SA_PASSWORD_NOW
+(
+  read -rs SA_PASSWORD_NOW   # type the current sa password; it is not shown or saved
+  export ConnectionStrings__DefaultConnection="Server=localhost,1433;User Id=sa;Password=$SA_PASSWORD_NOW;TrustServerCertificate=True;Database=$CHECK_DB"
+  dotnet ef database update -p src/TaskManagement.Api
+)
 ```
 
 This uses `sa`, because the check creates and drops its own database, which the API's `taskora_app`
@@ -70,7 +71,14 @@ login is not allowed to do. Type the password SQL Server has now: the value the 
 with, or the new one if you changed it with the README's password-change steps (which also tell you to
 put it in `.env`). The connection string goes to `dotnet ef` through an environment variable, which
 overrides `appsettings.json` and user-secrets, so the password never appears on a command line where
-other processes could read it. `unset` removes it from the terminal afterwards.
+other processes could read it. The parentheses run these steps in a subshell: the password and the
+connection string disappear when it ends, and any `ConnectionStrings__DefaultConnection` your terminal
+already had is left as it was.
+
+The migration runs as `sa` on the same SQL Server that holds `TaskManagementDb`. The new database name
+decides where it starts, but `sa` could reach other databases too, so read the migration first: it must
+not name any other database. To keep your data fully apart from migration code under review, run the
+check against a separate, throwaway SQL Server container instead of the Compose one.
 
 With a local SQL Server and Windows authentication (the README default; change `Server=` if your
 instance has another name, e.g. `localhost\SQLEXPRESS`):
