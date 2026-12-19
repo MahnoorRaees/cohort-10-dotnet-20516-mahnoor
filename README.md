@@ -194,6 +194,11 @@ startup.
   shows why (for example an `APP_DB_PASSWORD` that does not meet SQL Server's password rules). Then use
   `APP_DB_PASSWORD` in the connection string below.
 
+  This sets the login's password to the `APP_DB_PASSWORD` in `.env`. If the Docker API is also running
+  and you changed that value, run `docker compose up -d` instead, so the Docker API gets the new value
+  too, and check both APIs' `/health/ready` (the steps for changing `APP_DB_PASSWORD` are in the
+  [Quick start](#quick-start-docker-one-command)).
+
 ### Configure secrets (one time)
 
 Secrets are kept in [.NET user-secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets)
@@ -226,8 +231,12 @@ The default connection string uses Windows authentication against `localhost`. F
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" 'Server=localhost,1433;Database=TaskManagementDb;User Id=taskora_app;Password=<APP_DB_PASSWORD from .env>;TrustServerCertificate=True' --project src/TaskManagement.Api
 ```
 
-If you set this up earlier with `User Id=sa`, run the command above to replace it: the API should not
-connect as `sa`, and that saved value stops working when the `sa` password changes.
+If you use the Docker database and set this up earlier with `User Id=sa`, run the command above to
+replace it: the API should not connect as `sa`, and that saved value stops working when the `sa` password
+changes. The `taskora_app` login exists only in the Docker database (`db-init` creates it). On your own
+SQL Server, keep your current connection string, or first create a login with the same rights there
+(`db_datareader`, `db_datawriter` and `db_ddladmin` on `TaskManagementDb`, as in
+`docker/db-init/create-app-login.sql`), then point the connection string at it.
 
 Keep every value in single quotes, as above, so the shell does not expand `$` or `!` in it. Use the
 same characters as in `.env` (letters, digits and `! @ % _ - .`) for the JWT key and the passwords;
