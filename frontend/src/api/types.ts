@@ -47,6 +47,51 @@ export interface DashboardStats {
   byCategory: CategoryCount[];
 }
 
+export interface RecentActivity {
+  id: number;
+  taskId: number;
+  taskTitle: string;
+  action: string;
+  details: string;
+  user: UserSummary | null;
+  createdAt: string;
+}
+
+export interface WorkloadEntry {
+  userId: number;
+  fullName: string;
+  open: number;
+  inProgress: number;
+  overdue: number;
+  completedLast7Days: number;
+}
+
+/** GET /api/dashboard/admin (Admin only). */
+export interface AdminOverview {
+  users: { total: number; admins: number; users: number; newLast7Days: number };
+  unassignedOpen: number;
+  workload: WorkloadEntry[];
+  recentActivity: RecentActivity[];
+}
+
+export interface UpNextTask {
+  id: number;
+  title: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  dueDate: string | null;
+  isOverdue: boolean;
+}
+
+/** GET /api/dashboard/me: the signed-in user's own work. */
+export interface MyOverview {
+  assignedToMeOpen: number;
+  createdByMeOpen: number;
+  completedLast7Days: number;
+  upNext: UpNextTask[];
+  recentActivity: RecentActivity[];
+}
+
 /** RFC 9457 problem details, as the API sends for every error. */
 export interface ProblemDetails {
   type?: string;

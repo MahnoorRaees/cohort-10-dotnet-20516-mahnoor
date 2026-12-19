@@ -175,3 +175,205 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.eyebrow {
+  margin: 0 0 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--indigo);
+}
+.section-title {
+  font-size: 20px;
+  margin: 32px 0 14px;
+}
+.section-gap {
+  margin-top: 20px;
+}
+.stat-grid.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.stat small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.empty-hint.column {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.empty-hint.column p {
+  margin: 0;
+}
+
+/* Workload (Admin) */
+.workload,
+.upnext,
+.feed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.workload {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.workload a {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1.4fr) minmax(0, 1fr) 64px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 6px;
+  border-radius: 14px;
+  color: inherit;
+  text-decoration: none;
+  transition: background 0.2s var(--ease);
+}
+.workload a:hover {
+  background: var(--soft);
+}
+.workload .who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.workload .who b {
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.workload .who small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.workload .load {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--soft);
+  overflow: hidden;
+}
+.workload .load em {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--indigo), var(--teal));
+}
+.workload .nums {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+.workload .nums b {
+  font: 800 18px var(--display);
+}
+.late {
+  color: var(--coral);
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Up next (User) */
+.upnext {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.upnext a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'title chip'
+    'due due';
+  gap: 4px 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--soft);
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.2s var(--ease);
+}
+.upnext a:hover {
+  transform: translateX(2px);
+}
+.upnext .title {
+  grid-area: title;
+  font-weight: 700;
+  font-size: 14.5px;
+  overflow-wrap: anywhere;
+}
+.upnext .chip {
+  grid-area: chip;
+  align-self: start;
+}
+.upnext .due {
+  grid-area: due;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.upnext .due.late {
+  color: var(--coral);
+}
+
+/* Activity feed (both) */
+.feed {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border-left: 2px solid var(--line);
+}
+.feed li {
+  position: relative;
+  padding-left: 16px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.feed li::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: 6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--indigo);
+}
+.feed p {
+  margin: 0;
+}
+.feed-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.feed-meta a {
+  color: var(--indigo);
+  font-weight: 600;
+  text-decoration: none;
+}
+.feed-meta a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 760px) {
+  .stat-grid.three {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workload a {
+    grid-template-columns: 30px minmax(0, 1fr) 56px;
+  }
+  .workload .load {
+    display: none;
+  }
+}
+.panel-head > .btn {
+  flex-shrink: 0;
+  align-self: flex-start;
+  white-space: nowrap;
+}

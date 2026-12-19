@@ -59,8 +59,13 @@ A web-based task management system for organising, assigning and tracking tasks.
 - 🔑 **Sign in / create account** with live password rules, Show/Hide password, Caps Lock warning,
   server field errors shown on the right field, and a countdown when the API rate-limits sign-in
 - 🧭 **App shell**: sidebar (icon rail on tablets, tab bar on phones), breadcrumb, Admin-only links
-- 📊 **Dashboard** from `/api/dashboard/stats`: status counts, completion rate, due today / next 7 days,
-  tasks by priority
+- 📊 **Two dashboards, by role**. Both start with status counts, completion rate, due today / next 7 days
+  and tasks by priority (`/api/dashboard/stats`). Then:
+  - **Admin dashboard** (`/api/dashboard/admin`, Admin only): people (admins / users, new in the last
+    7 days), open tasks nobody owns, **workload per person** (open, in progress, overdue, done in 7 days,
+    busiest first; each row opens that person's tasks) and the team's recent activity
+  - **User dashboard** (`/api/dashboard/me`): assigned to me / created by me / done in 7 days, **Up next**
+    (my open tasks: overdue first, then by due date and priority) and recent activity on my tasks
 - ⚡ **Live updates (SignalR)**: when someone creates, edits, moves or deletes a task you can see, your
   board, list, task page and dashboard update within a moment, without a reload. A badge in the top bar
   shows Live / Reconnecting / Offline. Only signals travel; the data is re-read through the API with every
@@ -301,6 +306,8 @@ dotnet ef database update -p src/TaskManagement.Api
 | DELETE | `/api/tasks/{id}` | Creator / Admin | Soft delete |
 | GET | `/api/tasks/{id}/activity` | Bearer | Activity timeline, newest first |
 | GET | `/api/dashboard/stats` | Bearer | Dashboard numbers (own tasks; all tasks for Admin) |
+| GET | `/api/dashboard/admin` | Admin | Team overview: user counts, unassigned open tasks, workload per person, recent activity |
+| GET | `/api/dashboard/me` | Bearer | The caller's own work: open assigned / created counts, done in 7 days, up next, recent activity |
 | GET | `/api/categories` | Bearer | All categories |
 | POST / PUT / DELETE | `/api/categories[/{id}]` | Admin | Manage categories (names are unique, case-insensitive) |
 | WS | `/hubs/tasks` | Bearer (header, or `access_token` query on this path only) | SignalR hub for live updates: receives `taskChanged { taskId, kind }` for tasks the user can see |
@@ -389,4 +396,5 @@ First-time SonarQube setup (admin password, token) is in
 - [x] React screens: task list and Kanban board, task detail, new task, profile, admin
 - [x] SonarQube analysis (local server, one script for both projects, quality gate passed)
 - [x] Real-time updates with SignalR
+- [x] Separate Admin and User dashboards
 - [ ] Smart quick-add (natural-language task entry), export/import

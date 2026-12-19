@@ -5,6 +5,8 @@ import type { DashboardStats } from '../../api/types';
 import { useAuth } from '../../auth/useAuth';
 import { Icon } from '../../components/Icon';
 import { greeting, plural } from '../../lib/format';
+import { AdminSection } from './AdminSection';
+import { MySection } from './MySection';
 import './dashboard.css';
 
 const priorityOrder = ['Critical', 'High', 'Medium', 'Low'] as const;
@@ -29,6 +31,7 @@ export function DashboardPage() {
     <div className="dashboard">
       <div className="pagehead rise">
         <div>
+          <p className="eyebrow">{isAdmin ? 'Admin dashboard' : 'My dashboard'}</p>
           <h1>
             {greeting(new Date())}, {firstName}
           </h1>
@@ -59,6 +62,8 @@ export function DashboardPage() {
       ) : (
         <StatsView stats={stats.data} isAdmin={isAdmin} />
       )}
+
+      {isAdmin ? <AdminSection /> : <MySection />}
     </div>
   );
 }
