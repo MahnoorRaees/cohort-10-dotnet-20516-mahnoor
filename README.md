@@ -91,7 +91,8 @@ The admin account is created from those values only on the first start, when the
 The database lives in a Docker volume, so it survives `docker compose down` and later edits to `.env` do
 not change the existing admin: keep signing in with the values from the first start. To give the admin a
 new password and keep your data, set the new `ADMIN_PASSWORD` and `ADMIN_RESET_PASSWORD=true` in `.env`,
-run `docker compose up -d api` once, then set `ADMIN_RESET_PASSWORD` back to `false` (see
+run `docker compose up -d api` once, then set `ADMIN_RESET_PASSWORD` back to `false` and run the same
+command again (see
 [Configure secrets](#configure-secrets-one-time)). `docker compose down -v` also starts over, but it deletes
 every record.
 
@@ -161,7 +162,8 @@ Two more things to know about `.env`:
   deletes every record in it.
 - **Your shell wins over `.env`.** Compose uses a variable exported in your terminal before the one in
   `.env`. If an old `SA_PASSWORD` or `JWT_KEY` is exported, edits to `.env` have no effect, and an exported
-  `ADMIN_RESET_PASSWORD=true` would reset the admin password on every start. This prints
+  `ADMIN_RESET_PASSWORD=true` keeps the recovery switch on (it resets each new password only once,
+  but it should be off). This prints
   only the names of any that are set, never their values:
 
   ```bash
@@ -237,7 +239,12 @@ dotnet user-secrets remove "AdminSeed:ResetPassword" --project src/TaskManagemen
 
 Only the admin whose email matches `AdminSeed:Email` is changed, and all of its tokens are revoked. With Docker Compose, set
 `ADMIN_RESET_PASSWORD=true` (and the new `ADMIN_PASSWORD`) in `.env`, run `docker compose up -d api`
-once, then set it back to `false`.
+once, then set it back to `false` and run `docker compose up -d api` again. A running container keeps the
+values it was created with, so editing `.env` alone does not turn the switch off.
+
+Each configured password is applied **once**. If the switch is left on, later restarts change nothing and
+log a warning, so a password the admin chooses afterwards in the app is kept. To reset again, configure a
+different password.
 
 The default connection string uses Windows authentication against `localhost`. For SQL authentication
 (e.g. SQL Server in Docker), override it:

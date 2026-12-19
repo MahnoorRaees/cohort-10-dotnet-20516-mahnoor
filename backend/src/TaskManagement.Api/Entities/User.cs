@@ -17,6 +17,13 @@ public class User : BaseEntity
     /// </summary>
     public int TokenVersion { get; set; }
 
+    /// <summary>
+    /// Admin only: hash of the AdminSeed:Password last applied to this account (at creation or by a
+    /// reset). A reset runs only when the configured password differs from it, so a recovery switch
+    /// left on cannot undo a password the admin changed later. Null for every other account.
+    /// </summary>
+    public string? SeedPasswordHash { get; set; }
+
     /// <summary>Tasks that have been assigned to this user.</summary>
     public ICollection<TaskItem> AssignedTasks { get; set; } = new List<TaskItem>();
 
