@@ -40,6 +40,10 @@ internal static partial class LogMessages
         Message = "AdminSeed:ResetPassword is true, but AdminSeed:Email does not match the existing admin. Nothing was changed.")]
     public static partial void AdminPasswordResetEmailMismatch(this ILogger logger);
 
+    [LoggerMessage(EventId = 1016, Level = LogLevel.Warning,
+        Message = "AdminSeed:ResetPassword is true, but this AdminSeed:Password was already applied to admin {UserId}. Nothing was changed. Set ResetPassword to false; to reset again, configure a new password.")]
+    public static partial void AdminPasswordResetAlreadyApplied(this ILogger logger, int userId);
+
     // 2xxx: authentication
     [LoggerMessage(EventId = 2000, Level = LogLevel.Information, Message = "New user registered with id {UserId}")]
     public static partial void UserRegistered(this ILogger logger, int userId);

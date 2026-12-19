@@ -37,6 +37,7 @@ public class AdminSeederTests
         var admin = await db.Users.SingleAsync();
         Assert.Equal(UserRole.Admin, admin.Role);
         Assert.Equal("admin@example.com", admin.Email);
+        Assert.Equal(admin.PasswordHash, admin.SeedPasswordHash);
     }
 
     [Fact]
@@ -61,6 +62,73 @@ public class AdminSeederTests
 
         var admin = await db.Users.AsNoTracking().SingleAsync();
         Assert.Equal(new FakePasswordHasher().Hash("RecoveredPass789"), admin.PasswordHash);
+        Assert.Equal(1, admin.TokenVersion);
+    }
+
+    [Fact]
+    public async Task Seed_ResetPassword_LeftOn_DoesNotResetAgainOnRestart()
+    {
+        await using var db = TestDbContextFactory.Create();
+        await CreateSut(db).SeedAsync();
+        await CreateSut(db, password: "RecoveredPass789", resetPassword: true).SeedAsync();
+
+        // The admin picks a new password, then the API restarts with the switch still on.
+        var admin = await db.Users.SingleAsync();
+        admin.PasswordHash = new FakePasswordHasher().Hash("ChosenByAdmin1");
+        await db.SaveChangesAsync();
+        await CreateSut(db, password: "RecoveredPass789", resetPassword: true).SeedAsync();
+        await CreateSut(db, password: "RecoveredPass789", resetPassword: true).SeedAsync();
+
+        admin = await db.Users.AsNoTracking().SingleAsync();
+        Assert.Equal(new FakePasswordHasher().Hash("ChosenByAdmin1"), admin.PasswordHash);
+        Assert.Equal(1, admin.TokenVersion); // revoked once, by the real reset only
+    }
+
+    [Fact]
+    public async Task Seed_ResetPassword_WithTheSeedPasswordItWasCreatedWith_ChangesNothing()
+    {
+        await using var db = TestDbContextFactory.Create();
+        await CreateSut(db).SeedAsync();
+
+        await CreateSut(db, resetPassword: true).SeedAsync();
+
+        var admin = await db.Users.AsNoTracking().SingleAsync();
+        Assert.Equal(new FakePasswordHasher().Hash("AdminPass123"), admin.SeedPasswordHash);
+        Assert.Equal(0, admin.TokenVersion);
+    }
+
+    [Fact]
+    public async Task Seed_ResetPassword_EachNewConfiguredPassword_IsAppliedOnce()
+    {
+        await using var db = TestDbContextFactory.Create();
+        await CreateSut(db).SeedAsync();
+
+        await CreateSut(db, password: "FirstReset111", resetPassword: true).SeedAsync();
+        await CreateSut(db, password: "SecondReset222", resetPassword: true).SeedAsync();
+
+        var admin = await db.Users.AsNoTracking().SingleAsync();
+        Assert.Equal(new FakePasswordHasher().Hash("SecondReset222"), admin.PasswordHash);
+        Assert.Equal(new FakePasswordHasher().Hash("SecondReset222"), admin.SeedPasswordHash);
+        Assert.Equal(2, admin.TokenVersion);
+    }
+
+    [Fact]
+    public async Task Seed_ResetPassword_AdminFromBeforeTheMarker_IsReset()
+    {
+        await using var db = TestDbContextFactory.Create();
+        db.Users.Add(new User
+        {
+            FullName = "Old admin",
+            Email = "admin@example.com",
+            PasswordHash = new FakePasswordHasher().Hash("AdminPass123"),
+            Role = UserRole.Admin,
+        });
+        await db.SaveChangesAsync();
+
+        await CreateSut(db, resetPassword: true).SeedAsync();
+
+        var admin = await db.Users.AsNoTracking().SingleAsync();
+        Assert.Equal(new FakePasswordHasher().Hash("AdminPass123"), admin.SeedPasswordHash);
         Assert.Equal(1, admin.TokenVersion);
     }
 
