@@ -211,6 +211,35 @@ public sealed class TaskEndpointsTests
     }
 
     [Fact]
+    public async Task AdminOverview_OnlyForAdmin()
+    {
+        var (user, _) = await ApiClient.NewUserAsync(_factory);
+        var (admin, _) = await ApiClient.AdminAsync(_factory);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await user.GetAsync("/api/dashboard/admin")).StatusCode);
+
+        var overview = await admin.GetFromJsonAsync<AdminOverviewDto>("/api/dashboard/admin", ApiClient.Json);
+        Assert.NotNull(overview);
+        Assert.True(overview.Users.Admins >= 1);
+        Assert.True(overview.Users.Total >= 2);
+    }
+
+    [Fact]
+    public async Task MyOverview_ShowsTheCallersOwnWork()
+    {
+        var (user, auth) = await ApiClient.NewUserAsync(_factory);
+        var task = await CreateTaskAsync(user, new CreateTaskRequest { Title = "Up next for me" });
+
+        var overview = await user.GetFromJsonAsync<MyOverviewDto>("/api/dashboard/me", ApiClient.Json);
+
+        Assert.NotNull(overview);
+        Assert.Equal(1, overview.AssignedToMeOpen);
+        Assert.Equal(task.Id, Assert.Single(overview.UpNext).Id);
+        var created = Assert.Single(overview.RecentActivity, a => a.Action == "Created");
+        Assert.Equal(auth.User.Id, created.User?.Id);
+    }
+
+    [Fact]
     public async Task Categories_AnyoneCanRead_OnlyAdminCanWrite()
     {
         var (user, _) = await ApiClient.NewUserAsync(_factory);
@@ -291,6 +320,8 @@ public sealed class TaskEndpointsTests
     [Theory]
     [InlineData("/api/tasks")]
     [InlineData("/api/dashboard/stats")]
+    [InlineData("/api/dashboard/admin")]
+    [InlineData("/api/dashboard/me")]
     [InlineData("/api/categories")]
     public async Task ProtectedEndpoints_WithoutToken_Return401(string url)
     {
