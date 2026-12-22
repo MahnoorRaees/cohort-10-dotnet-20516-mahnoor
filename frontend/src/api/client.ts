@@ -53,7 +53,9 @@ async function toApiError(response: Response): Promise<ApiError> {
   let problem: ProblemDetails = {};
   if (response.headers.get('content-type')?.includes('json')) {
     try {
-      problem = (await response.json()) as ProblemDetails;
+      const decoded: unknown = await response.json();
+      // A body such as `null` or `"text"` is valid JSON but not a problem object.
+      problem = typeof decoded === 'object' && decoded !== null ? (decoded as ProblemDetails) : {};
     } catch {
       problem = {};
     }

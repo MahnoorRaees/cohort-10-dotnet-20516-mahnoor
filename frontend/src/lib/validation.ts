@@ -1,6 +1,8 @@
 /** Client-side checks that mirror the API's validation attributes, so mistakes show before a round trip. */
 
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Like the API's [EmailAddress] check: one "@" with text on both sides. A dot is not required,
+// so addresses such as sara@intranet that the API accepts can sign in here too.
+const emailPattern = /^[^\s@]+@[^\s@]+$/;
 
 export interface PasswordRules {
   length: boolean;
@@ -12,7 +14,8 @@ export function checkPassword(password: string): PasswordRules {
   return {
     length: password.length >= 8 && password.length <= 64,
     mixedCase: /[a-z]/.test(password) && /[A-Z]/.test(password),
-    digit: /\d/.test(password),
+    // \p{Nd} matches any Unicode decimal digit, like \d in the API's .NET regular expression.
+    digit: /\p{Nd}/u.test(password),
   };
 }
 

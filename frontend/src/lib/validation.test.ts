@@ -13,6 +13,15 @@ describe('validation', () => {
     expect(validateEmail('not-an-email')).toBe('Enter a valid email address.');
     expect(validateEmail(`${'a'.repeat(251)}@x.com`)).toBe('Enter a valid email address.');
     expect(validateEmail('  sara@example.com ')).toBeUndefined();
+    // The API accepts an address without a dot in the domain, so sign-in must too.
+    expect(validateEmail('sara@intranet')).toBeUndefined();
+    expect(validateEmail('@example.com')).toBe('Enter a valid email address.');
+    expect(validateEmail('sara@')).toBe('Enter a valid email address.');
+  });
+
+  it('counts any Unicode digit as a number, like the API', () => {
+    expect(checkPassword('Abcdefg١').digit).toBe(true);
+    expect(validateNewPassword('Abcdefg١')).toBeUndefined();
   });
 
   it('checks full names like the API (2 to 100 characters)', () => {

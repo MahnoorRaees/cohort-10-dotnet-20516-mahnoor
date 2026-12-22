@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { applyTheme, nextTheme, readTheme } from './theme';
 
 describe('theme', () => {
@@ -21,5 +21,23 @@ describe('theme', () => {
   it('ignores unknown stored values', () => {
     localStorage.setItem('taskora.theme', 'neon');
     expect(readTheme()).toBe('system');
+  });
+
+  // Last in the file: once storage fails, the module keeps the choice in memory.
+  it('keeps working when storage is blocked', () => {
+    const blocked = () => {
+      throw new DOMException('Blocked', 'SecurityError');
+    };
+    const spies = [
+      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked),
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked),
+      vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(blocked),
+    ];
+    expect(readTheme()).toBe('system');
+    expect(() => applyTheme('dark')).not.toThrow();
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(readTheme()).toBe('dark');
+    applyTheme('system');
+    spies.forEach((spy) => spy.mockRestore());
   });
 });
