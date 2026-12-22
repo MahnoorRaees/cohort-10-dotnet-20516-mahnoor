@@ -19,8 +19,11 @@ protection. That can come later; the frontend should be safe without it.
 
 ## Decision
 - The token, its expiry and the user are kept in **`sessionStorage`** (`src/auth/session.ts`). A
-  refresh keeps the user signed in; closing the tab ends the session; nothing is stored in
-  `localStorage` (only the theme choice is).
+  refresh keeps the user signed in; closing the tab normally ends the session; nothing is stored in
+  `localStorage` (only the theme choice is). There are two browser exceptions: a window that the
+  page opens with an opener (for example `window.open`) starts with a copy of the session, and some
+  browsers bring a closed tab's session back when that tab is restored. In both cases the token
+  still expires on time and the server can still revoke it ([ADR-0005](0005-token-revocation.md)).
 - The stored value is **validated on every read**: malformed data, an unknown role or an expired token
   is discarded.
 - The app **signs out on the dot** when the token expires, and whenever the API answers `401`
@@ -40,8 +43,8 @@ protection. That can come later; the frontend should be safe without it.
   ([ADR-0006](0006-task-authorization.md)).
 
 ## Consequences
-- A user has to sign in again in each new tab. That is acceptable for a work tool and limits how long
-  a token sits on the device.
+- A user has to sign in again in each new tab they open, apart from the two exceptions above. That
+  is acceptable for a work tool and limits how long a token sits on the device.
 - `frame-ancestors` cannot be set from a `<meta>` tag. The web server that hosts the built app must
   send `Content-Security-Policy: frame-ancestors 'none'` (and the other security headers) when the
   app is deployed.

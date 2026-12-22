@@ -12,19 +12,47 @@ export interface Session {
  * The session lives in sessionStorage: it survives a page refresh but ends when the tab closes,
  * and it is never shared with other tabs or sent to the server as a cookie.
  */
+/*
+ * Storage can throw (blocked by browser settings, full quota). Every access goes through these
+ * helpers, so a storage failure never stops the app from starting or a user from signing out.
+ */
+function readStored(): string | null {
+  try {
+    return sessionStorage.getItem(KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeStored(value: string): void {
+  try {
+    sessionStorage.setItem(KEY, value);
+  } catch {
+    // The session then lasts until the page is reloaded.
+  }
+}
+
+function removeStored(): void {
+  try {
+    sessionStorage.removeItem(KEY);
+  } catch {
+    // Nothing more can be done; the in-memory session is still cleared by the caller.
+  }
+}
+
 export function saveSession(response: AuthResponse): Session {
   const session: Session = {
     token: response.token,
     expiresAt: Date.parse(response.expiresAtUtc),
     user: response.user,
   };
-  sessionStorage.setItem(KEY, JSON.stringify(session));
+  writeStored(JSON.stringify(session));
   return session;
 }
 
 export function updateSessionUser(user: User): void {
   const session = loadSession();
-  if (session) sessionStorage.setItem(KEY, JSON.stringify({ ...session, user }));
+  if (session) writeStored(JSON.stringify({ ...session, user }));
 }
 
 function isSession(value: unknown): value is Session {
@@ -38,6 +66,7 @@ function isSession(value: unknown): value is Session {
     typeof user === 'object' &&
     user !== null &&
     typeof user.id === 'number' &&
+    typeof user.fullName === 'string' &&
     (user.role === 'Admin' || user.role === 'User')
   );
 }
@@ -46,17 +75,17 @@ function isSession(value: unknown): value is Session {
 export function loadSession(now: number = Date.now()): Session | null {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(sessionStorage.getItem(KEY) ?? 'null');
+    parsed = JSON.parse(readStored() ?? 'null');
   } catch {
     parsed = null;
   }
   if (!isSession(parsed) || parsed.expiresAt <= now) {
-    sessionStorage.removeItem(KEY);
+    removeStored();
     return null;
   }
   return parsed;
 }
 
 export function clearSession(): void {
-  sessionStorage.removeItem(KEY);
+  removeStored();
 }
