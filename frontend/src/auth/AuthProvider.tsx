@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { authApi } from '../api/auth';
 import { UNAUTHORIZED_EVENT } from '../api/client';
@@ -10,9 +10,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [session, setSession] = useState<Session | null>(() => loadSession());
   const [notice, setNotice] = useState<SignOutReason | null>(null);
+  // Counts sign-in attempts and sign-outs, so only the latest one can set the session.
+  const attempt = useRef(0);
 
   const signOut = useCallback(
     (reason: SignOutReason = 'manual') => {
+      attempt.current += 1;
       clearSession();
       queryClient.clear();
       setSession(null);
@@ -51,19 +54,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => controller.abort();
   }, [sessionToken]);
 
-  const signIn = useCallback(async (request: LoginRequest) => {
-    const next = saveSession(await authApi.login(request));
-    setNotice(null);
-    setSession(next);
-    return next.user;
-  }, []);
+  /**
+   * Saves the session from a sign-in or sign-up, unless a newer attempt or a sign-out happened while
+   * it was pending. Cached data from any earlier account is dropped, so nothing shows under the
+   * wrong user.
+   */
+  const startSession = useCallback(
+    async (request: () => Promise<AuthResponse>) => {
+      const id = ++attempt.current;
+      const response = await request();
+      if (id !== attempt.current) throw new Error('A newer sign-in replaced this one.');
+      queryClient.clear();
+      const next = saveSession(response);
+      setNotice(null);
+      setSession(next);
+      return next.user;
+    },
+    [queryClient],
+  );
 
-  const signUp = useCallback(async (request: RegisterRequest) => {
-    const next = saveSession(await authApi.register(request));
-    setNotice(null);
-    setSession(next);
-    return next.user;
-  }, []);
+  const signIn = useCallback(
+    (request: LoginRequest) => startSession(() => authApi.login(request)),
+    [startSession],
+  );
+
+  const signUp = useCallback(
+    (request: RegisterRequest) => startSession(() => authApi.register(request)),
+    [startSession],
+  );
 
   const updateUser = useCallback((user: User) => {
     updateSessionUser(user);

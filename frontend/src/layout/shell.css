@@ -123,9 +123,17 @@
     width: 72px;
     align-items: center;
   }
-  .sidebar .brand-name,
-  .sidebar .nav-label {
+  .sidebar .brand-name {
     display: none;
+  }
+  /* Hidden visually but kept as the link's accessible name. */
+  .sidebar .nav-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .sidebar .nav-link {
     width: 48px;
