@@ -62,6 +62,27 @@ describe('LoginPage', () => {
     expect(loadSession()).toBeNull();
   });
 
+  it('links the tabs to the form and locks them while a request is pending', async () => {
+    let finish: (response: Response) => void = () => undefined;
+    mockApi({
+      'POST /api/auth/login': () => new Promise<Response>((resolve) => (finish = resolve)),
+    });
+    renderApp('/login');
+    const signInTab = screen.getByRole('tab', { name: 'Sign in' });
+    expect(screen.getByRole('tabpanel', { name: 'Sign in' })).toHaveAttribute('id', 'auth-panel');
+    expect(signInTab).toHaveAttribute('aria-controls', 'auth-panel');
+
+    await userEvent.type(screen.getByLabelText('Email'), 'sara@example.com');
+    await userEvent.type(screen.getByLabelText('Password'), 'wrong');
+    await userEvent.click(screen.getByRole('button', { name: /^sign in/i }));
+    expect(screen.getByRole('tab', { name: 'Create account' })).toBeDisabled();
+
+    finish(problem(401, 'Invalid email or password.'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password.');
+    expect(screen.getByRole('tab', { name: 'Create account' })).toBeEnabled();
+    expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+  });
+
   it('locks the button while the server asks to wait', async () => {
     mockApi({
       'POST /api/auth/login': () => problem(429, 'Too many attempts.', {}, { 'Retry-After': '30' }),

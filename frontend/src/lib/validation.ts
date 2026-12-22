@@ -1,16 +1,14 @@
 /** Client-side checks that mirror the API's validation attributes, so mistakes show before a round trip. */
 
 /**
- * One "@", no spaces, and a dot inside the domain: the same shape the API accepts.
- * Checked by hand instead of with a regex, so a long hostile input cannot make it backtrack.
+ * Like the API's [EmailAddress] check: exactly one "@" with text on both sides, and no spaces.
+ * A dot is not required, so addresses such as sara@intranet that the API accepts can sign in here
+ * too. Checked by hand instead of with a regex, so a long hostile input cannot make it backtrack.
  */
 function looksLikeEmail(value: string): boolean {
   if (/\s/.test(value)) return false;
   const at = value.indexOf('@');
-  if (at <= 0 || at !== value.lastIndexOf('@')) return false;
-  const domain = value.slice(at + 1);
-  const dot = domain.indexOf('.', 1);
-  return dot !== -1 && dot < domain.length - 1;
+  return at > 0 && at === value.lastIndexOf('@') && at < value.length - 1;
 }
 
 export interface PasswordRules {
@@ -23,7 +21,8 @@ export function checkPassword(password: string): PasswordRules {
   return {
     length: password.length >= 8 && password.length <= 64,
     mixedCase: /[a-z]/.test(password) && /[A-Z]/.test(password),
-    digit: /\d/.test(password),
+    // \p{Nd} matches any Unicode decimal digit, like \d in the API's .NET regular expression.
+    digit: /\p{Nd}/u.test(password),
   };
 }
 

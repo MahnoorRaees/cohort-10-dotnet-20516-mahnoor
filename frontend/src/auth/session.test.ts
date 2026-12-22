@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { authResponse, sara } from '../test/utils';
 import { clearSession, loadSession, saveSession, updateSessionUser } from './session';
 
@@ -39,5 +39,35 @@ describe('session', () => {
     expect(loadSession()).toBeNull();
     updateSessionUser(sara);
     expect(loadSession()).toBeNull();
+  });
+
+  it('drops a stored user without a name', () => {
+    sessionStorage.setItem(
+      'taskora.session',
+      JSON.stringify({
+        token: 't',
+        expiresAt: Date.now() + 60_000,
+        user: { id: 1, role: 'User', fullName: null },
+      }),
+    );
+    expect(loadSession()).toBeNull();
+  });
+
+  describe('when storage is blocked', () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    it('loads no session and still lets the user sign in and out', () => {
+      const blocked = () => {
+        throw new DOMException('Blocked', 'SecurityError');
+      };
+      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
+      vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(blocked);
+
+      expect(loadSession()).toBeNull();
+      expect(saveSession(authResponse(sara)).user.fullName).toBe('Sara Ali');
+      expect(() => updateSessionUser(sara)).not.toThrow();
+      expect(() => clearSession()).not.toThrow();
+    });
   });
 });
