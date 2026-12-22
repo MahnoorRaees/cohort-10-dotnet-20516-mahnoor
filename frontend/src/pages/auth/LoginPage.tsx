@@ -53,6 +53,8 @@ export function LoginPage() {
   }, [waitUntil]);
 
   const switchMode = (next: Mode) => {
+    // A pending request belongs to the current form; switching now would mix up its result.
+    if (busy) return;
     setMode(next);
     setErrors({});
     setFormError('');
@@ -122,7 +124,10 @@ export function LoginPage() {
             <button
               type="button"
               role="tab"
+              id="auth-tab-signin"
+              aria-controls="auth-panel"
               aria-selected={mode === 'signin'}
+              disabled={busy}
               onClick={() => switchMode('signin')}
             >
               Sign in
@@ -130,14 +135,24 @@ export function LoginPage() {
             <button
               type="button"
               role="tab"
+              id="auth-tab-signup"
+              aria-controls="auth-panel"
               aria-selected={mode === 'signup'}
+              disabled={busy}
               onClick={() => switchMode('signup')}
             >
               Create account
             </button>
           </div>
 
-          <form className="auth-fields" onSubmit={onSubmit} noValidate>
+          <form
+            className="auth-fields"
+            id="auth-panel"
+            role="tabpanel"
+            aria-labelledby={mode === 'signin' ? 'auth-tab-signin' : 'auth-tab-signup'}
+            onSubmit={onSubmit}
+            noValidate
+          >
             <div className="auth-head">
               <h1>{mode === 'signin' ? 'Welcome back' : 'Create your account'}</h1>
               <p>
