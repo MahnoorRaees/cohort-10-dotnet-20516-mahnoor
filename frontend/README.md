@@ -33,7 +33,8 @@ Copy `.env.example` to `.env.local` if you need to change anything. `.env*` file
 | `VITE_API_URL`        | empty                   | API base URL when the app and the API are on different origins. It is also added to the CSP `connect-src`. Leave empty when the API is served from the same origin. |
 | `VITE_DEV_API_TARGET` | `http://localhost:5259` | Where the dev server proxies `/api`                                                                                                                                 |
 
-When the API runs on another origin, add that origin to the API's `Cors:AllowedOrigins`.
+When the API runs on another origin, add the **web app's** origin (for example `https://tasks.example.com`)
+to the API's `Cors:AllowedOrigins`. The API checks the origin of the page that sends the request.
 
 ## Structure
 

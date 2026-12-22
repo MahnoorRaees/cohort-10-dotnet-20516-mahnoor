@@ -59,6 +59,21 @@ describe('apiRequest', () => {
     });
   });
 
+  it('still signs out on a 401 whose JSON body is null', async () => {
+    vi.stubGlobal(
+      'fetch',
+      async () => new Response('null', { status: 401, headers: { 'Content-Type': 'application/json' } }),
+    );
+    const listener = vi.fn();
+    window.addEventListener(UNAUTHORIZED_EVENT, listener);
+    await expect(apiRequest('/api/x')).rejects.toMatchObject({
+      status: 401,
+      message: 'Your session has ended. Please sign in again.',
+    });
+    window.removeEventListener(UNAUTHORIZED_EVENT, listener);
+    expect(listener).toHaveBeenCalledOnce();
+  });
+
   it('uses a friendly message when the body is not JSON', async () => {
     vi.stubGlobal('fetch', async () => new Response('nope', { status: 403 }));
     await expect(apiRequest('/api/x')).rejects.toMatchObject({
