@@ -22,6 +22,8 @@ describe('validation', () => {
   it('counts any Unicode digit as a number, like the API', () => {
     expect(checkPassword('Abcdefg١').digit).toBe(true);
     expect(validateNewPassword('Abcdefg١')).toBeUndefined();
+    // A digit outside the Basic Multilingual Plane is two UTF-16 units, which .NET's \d rejects.
+    expect(checkPassword('Abcdefg𝟏').digit).toBe(false);
   });
 
   it('checks full names like the API (2 to 100 characters)', () => {

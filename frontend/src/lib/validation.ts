@@ -14,8 +14,9 @@ export function checkPassword(password: string): PasswordRules {
   return {
     length: password.length >= 8 && password.length <= 64,
     mixedCase: /[a-z]/.test(password) && /[A-Z]/.test(password),
-    // \p{Nd} matches any Unicode decimal digit, like \d in the API's .NET regular expression.
-    digit: /\p{Nd}/u.test(password),
+    // Any Unicode decimal digit, like \d in the API's .NET regular expression. .NET reads text as
+    // UTF-16 units, so digits outside the Basic Multilingual Plane (two units) do not count there.
+    digit: [...password].some((ch) => ch.length === 1 && /\p{Nd}/u.test(ch)),
   };
 }
 

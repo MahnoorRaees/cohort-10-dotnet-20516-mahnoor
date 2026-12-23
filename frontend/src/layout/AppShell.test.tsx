@@ -59,6 +59,21 @@ describe('AppShell', () => {
     expect(await screen.findByText('Your session has ended. Please sign in again.')).toBeInTheDocument();
   });
 
+  it('ignores a rejection for a token that is no longer the current one', async () => {
+    signInAs(sara);
+    mockApi({ 'GET /api/users/me': () => json(sara), 'GET /api/dashboard/stats': () => json(stats) });
+    renderApp('/');
+    await screen.findByRole('heading', { name: /, Sara$/ });
+    act(() => {
+      window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT, { detail: 'an-older-token' }));
+    });
+    expect(screen.getByRole('heading', { name: /, Sara$/ })).toBeInTheDocument();
+    act(() => {
+      window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT, { detail: 'token-for-2' }));
+    });
+    expect(await screen.findByText('Your session has ended. Please sign in again.')).toBeInTheDocument();
+  });
+
   it('refreshes the stored name from the server', async () => {
     signInAs(sara);
     mockApi({
