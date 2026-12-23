@@ -7,6 +7,7 @@ export function useTheme() {
     applyTheme(choice);
     setThemeState(choice);
   }, []);
-  const cycleTheme = useCallback(() => setTheme(nextTheme(readTheme())), [setTheme]);
+  // Steps from the theme this tab shows, even if another tab saved a different one meanwhile.
+  const cycleTheme = useCallback(() => setTheme(nextTheme(theme)), [setTheme, theme]);
   return { theme, setTheme, cycleTheme };
 }

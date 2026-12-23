@@ -66,8 +66,12 @@ describe('session', () => {
 
       expect(loadSession()).toBeNull();
       expect(saveSession(authResponse(sara)).user.fullName).toBe('Sara Ali');
-      expect(() => updateSessionUser(sara)).not.toThrow();
+      // Kept in memory, so the API client can still send the token.
+      expect(loadSession()?.token).toBe('token-for-2');
+      expect(() => updateSessionUser({ ...sara, fullName: 'Sara Khan' })).not.toThrow();
+      expect(loadSession()?.user.fullName).toBe('Sara Khan');
       expect(() => clearSession()).not.toThrow();
+      expect(loadSession()).toBeNull();
     });
   });
 });

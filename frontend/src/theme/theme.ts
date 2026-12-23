@@ -28,8 +28,14 @@ export function applyTheme(choice: ThemeChoice): void {
     if (choice === 'system') localStorage.removeItem(KEY);
     else localStorage.setItem(KEY, choice);
   } catch {
-    // The choice still applies for this visit; it is just not remembered.
+    // The choice still applies for this visit; it is just not remembered. Drop any older saved
+    // choice, so a reload does not bring back a theme the user moved away from.
     storageFailed = true;
+    try {
+      localStorage.removeItem(KEY);
+    } catch {
+      // Storage is fully blocked, so nothing older can be read back either.
+    }
   }
 }
 
