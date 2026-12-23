@@ -15,28 +15,37 @@ export interface Session {
 /*
  * Storage can throw (blocked by browser settings, full quota). Every access goes through these
  * helpers, so a storage failure never stops the app from starting or a user from signing out.
+ * Once storage has failed, the session is also kept in memory, so the API client can still send
+ * the token; it then lasts until the page is reloaded.
  */
+let storageFailed = false;
+let inMemory: string | null = null;
+
 function readStored(): string | null {
+  if (storageFailed) return inMemory;
   try {
     return sessionStorage.getItem(KEY);
   } catch {
-    return null;
+    storageFailed = true;
+    return inMemory;
   }
 }
 
 function writeStored(value: string): void {
+  inMemory = value;
   try {
     sessionStorage.setItem(KEY, value);
   } catch {
-    // The session then lasts until the page is reloaded.
+    storageFailed = true;
   }
 }
 
 function removeStored(): void {
+  inMemory = null;
   try {
     sessionStorage.removeItem(KEY);
   } catch {
-    // Nothing more can be done; the in-memory session is still cleared by the caller.
+    storageFailed = true;
   }
 }
 

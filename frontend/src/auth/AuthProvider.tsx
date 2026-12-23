@@ -25,8 +25,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   // The API client raises this when the server rejects the token (expired, password changed, user removed).
+  // It names the rejected token: a 401 for a token that is no longer the current one is ignored.
+  const currentToken = useRef(session?.token ?? null);
   useEffect(() => {
-    const handler = () => signOut('expired');
+    currentToken.current = session?.token ?? null;
+  }, [session]);
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const rejected = event instanceof CustomEvent ? (event.detail as string | null) : null;
+      if (rejected && rejected !== currentToken.current) return;
+      signOut('expired');
+    };
     window.addEventListener(UNAUTHORIZED_EVENT, handler);
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, handler);
   }, [signOut]);
