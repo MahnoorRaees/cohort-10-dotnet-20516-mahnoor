@@ -118,7 +118,9 @@ async function send(path: string, options: RequestOptions, accept: string): Prom
 
   if (!response.ok) {
     const error = await toApiError(response);
-    if (response.status === 401 && !options.anonymous) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+    // The event names the rejected token, so a late 401 for an older session cannot end a newer one.
+    if (response.status === 401 && !options.anonymous)
+      window.dispatchEvent(new CustomEvent<string | null>(UNAUTHORIZED_EVENT, { detail: token }));
     throw error;
   }
   return response;
