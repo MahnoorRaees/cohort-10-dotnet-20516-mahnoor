@@ -2,6 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { authResponse, sara } from '../test/utils';
 import { clearSession, loadSession, saveSession, updateSessionUser } from './session';
 
+function authResponseSession() {
+  const response = authResponse(sara);
+  return { token: response.token, expiresAt: Date.parse(response.expiresAtUtc), user: response.user };
+}
+
 describe('session', () => {
   it('saves and loads a session', () => {
     saveSession(authResponse(sara));
@@ -56,7 +61,9 @@ describe('session', () => {
   describe('when storage is blocked', () => {
     afterEach(() => vi.restoreAllMocks());
 
-    it('loads no session and still lets the user sign in and out', () => {
+    it('keeps a session read earlier, and still lets the user sign in and out', () => {
+      sessionStorage.setItem('taskora.session', JSON.stringify(authResponseSession()));
+      expect(loadSession()?.token).toBe('token-for-2');
       const blocked = () => {
         throw new DOMException('Blocked', 'SecurityError');
       };
@@ -64,6 +71,9 @@ describe('session', () => {
       vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
       vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(blocked);
 
+      // The session read before storage failed is still there for the API client.
+      expect(loadSession()?.token).toBe('token-for-2');
+      clearSession();
       expect(loadSession()).toBeNull();
       expect(saveSession(authResponse(sara)).user.fullName).toBe('Sara Ali');
       // Kept in memory, so the API client can still send the token.
