@@ -24,7 +24,9 @@ let inMemory: string | null = null;
 function readStored(): string | null {
   if (storageFailed) return inMemory;
   try {
-    return sessionStorage.getItem(KEY);
+    // Remember what was read, so the session survives if storage fails later in this page.
+    inMemory = sessionStorage.getItem(KEY);
+    return inMemory;
   } catch {
     storageFailed = true;
     return inMemory;
