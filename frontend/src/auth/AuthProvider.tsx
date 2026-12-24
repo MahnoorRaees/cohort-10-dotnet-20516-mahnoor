@@ -32,8 +32,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [session]);
   useEffect(() => {
     const handler = (event: Event) => {
-      const rejected = event instanceof CustomEvent ? (event.detail as string | null) : null;
-      if (rejected && rejected !== currentToken.current) return;
+      // A request sent with no token names null, so it cannot end a session that has one.
+      const rejected = event instanceof CustomEvent ? (event.detail as string | null) : currentToken.current;
+      if (rejected !== currentToken.current) return;
       signOut('expired');
     };
     window.addEventListener(UNAUTHORIZED_EVENT, handler);
