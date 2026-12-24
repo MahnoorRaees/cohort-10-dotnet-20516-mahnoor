@@ -66,6 +66,7 @@ describe('AppShell', () => {
     await screen.findByRole('heading', { name: /, Sara$/ });
     act(() => {
       window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT, { detail: 'an-older-token' }));
+      window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT, { detail: null }));
     });
     expect(screen.getByRole('heading', { name: /, Sara$/ })).toBeInTheDocument();
     act(() => {
