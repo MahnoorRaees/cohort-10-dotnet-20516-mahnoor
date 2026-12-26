@@ -47,6 +47,13 @@ public sealed record UpdateTaskRequest
 
     [Range(1, int.MaxValue)]
     public int? AssignedToUserId { get; init; }
+
+    /// <summary>
+    /// The task's <c>revision</c> when the editor opened it. If the task has changed since, the update
+    /// is refused with 409 Conflict instead of overwriting that change. Optional for API clients.
+    /// </summary>
+    [Range(0, int.MaxValue)]
+    public int? ExpectedRevision { get; init; }
 }
 
 public sealed record UpdateTaskStatusRequest

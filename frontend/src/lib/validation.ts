@@ -1,8 +1,8 @@
 /** Client-side checks that mirror the API's validation attributes, so mistakes show before a round trip. */
 
-// Like the API's [EmailAddress] check: one "@" with text on both sides. A dot is not required,
-// so addresses such as sara@intranet that the API accepts can sign in here too.
-const emailPattern = /^[^\s@]+@[^\s@]+$/;
+// Like the API's [EmailAddress] check: exactly one "@" with text on both sides. Neither a dot nor
+// the absence of spaces is required, so every address the API accepts can sign in here too.
+const emailPattern = /^[^@]+@[^@]+$/;
 
 export interface PasswordRules {
   length: boolean;

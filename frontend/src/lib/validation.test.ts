@@ -15,6 +15,8 @@ describe('validation', () => {
     expect(validateEmail('  sara@example.com ')).toBeUndefined();
     // The API accepts an address without a dot in the domain, so sign-in must too.
     expect(validateEmail('sara@intranet')).toBeUndefined();
+    expect(validateEmail('sara ali@example.com')).toBeUndefined();
+    expect(validateEmail('a@b@c.com')).toBe('Enter a valid email address.');
     expect(validateEmail('@example.com')).toBe('Enter a valid email address.');
     expect(validateEmail('sara@')).toBe('Enter a valid email address.');
   });

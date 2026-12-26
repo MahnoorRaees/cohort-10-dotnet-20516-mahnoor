@@ -35,7 +35,8 @@ function TaskDetail({ id }: { id: number }) {
     mutationFn: () => tasksApi.remove(id),
     onSuccess: async () => {
       await refresh();
-      void navigate('/tasks', { replace: true, state: { deleted: task.data?.title } });
+      // Only a flag goes into history state: the browser keeps it after sign-out, so no task data is put there.
+      void navigate('/tasks', { replace: true, state: { deleted: true } });
     },
     onError: (error) => {
       setConfirming(false);

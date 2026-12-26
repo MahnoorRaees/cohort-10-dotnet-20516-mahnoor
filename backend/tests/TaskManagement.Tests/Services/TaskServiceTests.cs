@@ -434,6 +434,47 @@ public sealed class TaskServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task UpdateTask_WithAnOlderExpectedRevision_IsConflict_AndWritesNothing()
+    {
+        var task = AddTask(_db, "Original", AliceId);
+        var opened = await _service.GetTaskAsync(task.Id);
+        await _service.UpdateStatusAsync(task.Id, new UpdateTaskStatusRequest { Status = TaskItemStatus.InProgress });
+
+        var error = await Assert.ThrowsAsync<ConflictException>(() => _service.UpdateTaskAsync(task.Id, new UpdateTaskRequest
+        {
+            Title = "Edited from an old copy",
+            Status = TaskItemStatus.Pending,
+            Priority = TaskPriority.Medium,
+            AssignedToUserId = AliceId,
+            ExpectedRevision = opened.Revision,
+        }));
+
+        Assert.Contains("changed by someone else", error.Message);
+        var stored = await _db.Tasks.AsNoTracking().SingleAsync(t => t.Id == task.Id);
+        Assert.Equal("Original", stored.Title);
+        Assert.Equal(TaskItemStatus.InProgress, stored.Status);
+    }
+
+    [Fact]
+    public async Task UpdateTask_WithTheCurrentExpectedRevision_Saves_AndReturnsTheNextRevision()
+    {
+        var task = AddTask(_db, "Original", AliceId);
+        var opened = await _service.GetTaskAsync(task.Id);
+
+        var saved = await _service.UpdateTaskAsync(task.Id, new UpdateTaskRequest
+        {
+            Title = "Edited",
+            Status = TaskItemStatus.Pending,
+            Priority = TaskPriority.Medium,
+            AssignedToUserId = AliceId,
+            ExpectedRevision = opened.Revision,
+        });
+
+        Assert.Equal("Edited", saved.Title);
+        Assert.Equal(opened.Revision + 1, saved.Revision);
+    }
+
+    [Fact]
     public async Task EveryChange_MovesTheRevisionForward()
     {
         var task = AddTask(_db, "Task", AliceId);

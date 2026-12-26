@@ -20,7 +20,14 @@ public sealed record TaskDto(
     DateTime CreatedAt,
     DateTime? UpdatedAt,
     DateTime? CompletedAt,
-    TaskPermissionsDto Permissions);
+    TaskPermissionsDto Permissions)
+{
+    /// <summary>
+    /// Version of the task, raised on every change. Send it back as
+    /// <see cref="UpdateTaskRequest.ExpectedRevision"/> so a save never overwrites a newer change.
+    /// </summary>
+    public int Revision { get; init; }
+}
 
 /// <summary>What the current user may do with this task, so the UI can show/hide buttons.</summary>
 public sealed record TaskPermissionsDto(bool CanEdit, bool CanChangeStatus, bool CanDelete);

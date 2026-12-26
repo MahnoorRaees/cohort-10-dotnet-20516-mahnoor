@@ -50,7 +50,9 @@ export function PasswordField({ label, error, hint, id, ...input }: Props) {
           {visible ? 'Hide' : 'Show'}
         </button>
       </span>
-      {capsLock ? <span className="caps-warning">Caps Lock is on</span> : null}
+      <span className="caps-warning" role="status" aria-live="polite">
+        {capsLock ? 'Caps Lock is on' : null}
+      </span>
       {hint ? <span id={hintId}>{hint}</span> : null}
       {error ? (
         <p className="field-error" id={errorId}>

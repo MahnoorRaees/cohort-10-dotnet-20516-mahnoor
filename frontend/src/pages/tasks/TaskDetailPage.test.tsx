@@ -96,7 +96,7 @@ describe('TaskDetailPage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /Delete/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Delete task' }));
-    expect(await screen.findByText('“Write the report” was deleted.')).toBeInTheDocument();
+    expect(await screen.findByText('The task was deleted.')).toBeInTheDocument();
     expect(deleted).toBe(true);
   });
 
@@ -106,11 +106,12 @@ describe('TaskDetailPage', () => {
       'GET /api/users/me': () => json(sara),
       'GET /api/tasks/99': () => problem(404, 'Task 99 was not found.'),
     });
-    renderApp('/tasks/99');
+    const first = renderApp('/tasks/99');
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+    first.unmount();
 
     renderApp('/tasks/1abc');
-    expect((await screen.findAllByRole('heading', { name: 'Page not found' })).length).toBeGreaterThan(0);
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes('1abc'))).toBe(false);
   });
 });
