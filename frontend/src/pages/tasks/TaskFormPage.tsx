@@ -60,7 +60,21 @@ function TaskFormLoader({ id }: { id: number | null }) {
   if (waiting)
     return <div className="skeleton" style={{ height: 520 }} aria-busy="true" aria-label="Loading form" />;
 
-  if (id !== null && task.isError) {
+  if (categories.isError || (isAdmin && users.isError)) {
+    const failed = categories.isError ? categories : users;
+    return (
+      <div className="panel glass state" role="alert">
+        <h2>We could not load the form options</h2>
+        <p className="muted">{failed.error?.message}</p>
+        <button type="button" className="btn" onClick={() => void failed.refetch()}>
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  // A failed background refresh keeps the task already loaded, so unsaved input is never thrown away.
+  if (id !== null && task.isError && !task.data) {
     if (task.error instanceof ApiError && task.error.status === 404) return <NotFoundPage />;
     return (
       <div className="panel glass state" role="alert">
@@ -139,15 +153,6 @@ function TaskForm({ original: loaded, categories, users }: FormProps) {
 
   const save = useMutation({
     mutationFn: async () => {
-      if (original) {
-        // The API cannot tell what the form was based on, so check here that nobody saved in the meantime.
-        const latest = await queryClient.fetchQuery({
-          queryKey: ['task', original.id],
-          queryFn: ({ signal }) => tasksApi.get(original.id, signal),
-          staleTime: 0,
-        });
-        if (latest.updatedAt !== original.updatedAt) throw new ApiError(409, conflictMessage);
-      }
       const body = {
         title: values.title.trim(),
         description: values.description.trim() || null,
@@ -157,7 +162,12 @@ function TaskForm({ original: loaded, categories, users }: FormProps) {
         assignedToUserId: values.assigneeId ? Number(values.assigneeId) : null,
       };
       return original
-        ? tasksApi.update(original.id, { ...body, status: values.status })
+        ? // The API refuses the save with 409 if the task changed after this version was opened.
+          tasksApi.update(original.id, {
+            ...body,
+            status: values.status,
+            expectedRevision: original.revision,
+          })
         : tasksApi.create(body);
     },
     onSuccess: async (saved) => {
@@ -294,7 +304,9 @@ function TaskForm({ original: loaded, categories, users }: FormProps) {
             onChange={(v) => set('assigneeId', v)}
             error={errors.assigneeId}
             options={[
-              { value: '', label: 'Unassigned' },
+              // A regular user's new task is always assigned to them by the API, so "Unassigned" is
+              // only offered when it is what will actually be saved.
+              ...(isAdmin || original ? [{ value: '', label: 'Unassigned' }] : []),
               ...assigneeOptions.map((o) => ({ value: String(o.id), label: o.name })),
             ]}
           />

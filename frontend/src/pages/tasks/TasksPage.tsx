@@ -30,8 +30,9 @@ export function TasksPage() {
   const [params, setParams] = useSearchParams();
   const filters = readFilters(params);
   const deleted = (useLocation().state as { deleted?: unknown } | null)?.deleted;
+  const [toolbarKey, setToolbarKey] = useState(0);
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(() =>
-    typeof deleted === 'string' ? { kind: 'ok', text: `“${deleted}” was deleted.` } : null,
+    deleted === true ? { kind: 'ok', text: 'The task was deleted.' } : null,
   );
 
   const update = useCallback(
@@ -124,7 +125,25 @@ export function TasksPage() {
         </div>
       </div>
 
+      {categories.isError || (isAdmin && users.isError) ? (
+        <p className="form-error" role="alert">
+          Some filter options could not be loaded.{' '}
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => {
+              if (categories.isError) void categories.refetch();
+              if (users.isError) void users.refetch();
+            }}
+          >
+            Try again
+          </button>
+        </p>
+      ) : null}
+
       <TaskToolbar
+        // A new key on "Clear filters" also drops a search the user typed but that was not sent yet.
+        key={toolbarKey}
         filters={filters}
         categories={categories.data ?? []}
         users={isAdmin ? (users.data ?? []) : null}
@@ -151,9 +170,10 @@ export function TasksPage() {
               <button
                 type="button"
                 className="btn"
-                onClick={() =>
-                  setParams(writeFilters({ ...readFilters(new URLSearchParams()), view: filters.view }))
-                }
+                onClick={() => {
+                  setToolbarKey((key) => key + 1);
+                  setParams(writeFilters({ ...readFilters(new URLSearchParams()), view: filters.view }));
+                }}
               >
                 Clear filters
               </button>
