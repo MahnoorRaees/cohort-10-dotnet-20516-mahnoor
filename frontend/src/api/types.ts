@@ -100,6 +100,8 @@ export interface Task {
   updatedAt: string | null;
   completedAt: string | null;
   permissions: TaskPermissions;
+  /** Raised by the API on every change; sent back on update so a save never overwrites a newer change. */
+  revision: number;
 }
 
 export interface Activity {
@@ -145,6 +147,8 @@ export interface CreateTaskRequest {
 
 export interface UpdateTaskRequest extends CreateTaskRequest {
   status: TaskStatus;
+  /** The task's revision when the form was opened; the API answers 409 if it has changed since. */
+  expectedRevision: number;
 }
 
 export interface Category {

@@ -40,8 +40,8 @@ describe('New task', () => {
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Priority' }), 'Critical');
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Category' }), '3');
     expect(screen.getByRole('combobox', { name: 'Assign to' })).toHaveValue(String(sara.id));
-    // A regular user can only pick themselves or nobody.
-    expect(screen.getAllByRole('option', { name: /Ali|Unassigned/ })).toHaveLength(2);
+    // A regular user's new task is always theirs: the API assigns it to them, so "Unassigned" is not offered.
+    expect(screen.getAllByRole('option', { name: /Ali|Unassigned/ })).toHaveLength(1);
     await userEvent.click(screen.getByRole('button', { name: 'Create task' }));
 
     expect(await screen.findByRole('heading', { name: 'Book the venue', level: 1 })).toBeInTheDocument();
@@ -120,14 +120,18 @@ describe('Edit task', () => {
       'GET /api/users/me': () => json(sara),
       'GET /api/categories': () => json(categories),
       'GET /api/tasks/7': () => json(version),
-      'PUT /api/tasks/7': () => {
+      'PUT /api/tasks/7': (_url, init) => {
+        // Like the API: a save based on an older revision is refused.
+        const body = JSON.parse(String(init.body)) as { expectedRevision: number };
+        if (body.expectedRevision !== version.revision)
+          return problem(409, 'This task was changed by someone else. Reload it and try again.');
         puts++;
         return json(version);
       },
     });
     renderApp('/tasks/7/edit');
     const title = await screen.findByRole('textbox', { name: 'Title' });
-    version = { ...task, title: 'Renamed by Ayesha', updatedAt: '2026-12-16T09:00:00' };
+    version = { ...task, title: 'Renamed by Ayesha', updatedAt: '2026-12-16T09:00:00', revision: 1 };
     await userEvent.type(title, ' v2');
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -141,6 +145,22 @@ describe('Edit task', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(puts).toBe(1));
+  });
+
+  it('says so when the form options cannot be loaded, instead of showing empty lists', async () => {
+    signInAs(sara);
+    let fail = true;
+    mockApi({
+      'GET /api/users/me': () => json(sara),
+      'GET /api/categories': () => (fail ? problem(500, 'Server error') : json(categories)),
+    });
+    renderApp('/tasks/new');
+    expect(
+      await screen.findByRole('heading', { name: 'We could not load the form options' }),
+    ).toBeInTheDocument();
+    fail = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('textbox', { name: 'Title' })).toBeInTheDocument();
   });
 
   it('does not offer the form to someone who may not edit', async () => {

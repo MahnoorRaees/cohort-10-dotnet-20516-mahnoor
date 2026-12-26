@@ -98,6 +98,7 @@ export function makeTask(overrides: Partial<Task> = {}): Task {
     updatedAt: null,
     completedAt: null,
     permissions: { canEdit: true, canChangeStatus: true, canDelete: true },
+    revision: 0,
     ...overrides,
   };
 }
