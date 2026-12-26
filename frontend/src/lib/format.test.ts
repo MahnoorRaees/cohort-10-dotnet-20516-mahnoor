@@ -19,5 +19,7 @@ describe('format', () => {
     expect(initials('  ayesha   noor khan ')).toBe('AK');
     expect(initials('Bilal')).toBe('B');
     expect(initials('')).toBe('?');
+    // A letter outside the Basic Multilingual Plane is kept whole, not cut in half.
+    expect(initials('𝒜mna 𝒵ia')).toBe('𝒜𝒵');
   });
 });

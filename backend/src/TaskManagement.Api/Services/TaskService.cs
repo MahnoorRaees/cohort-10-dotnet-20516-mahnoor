@@ -45,6 +45,8 @@ public interface ITaskService
 /// </summary>
 public sealed class TaskService : ITaskService
 {
+    private const string TaskChangedMessage = "This task was changed by someone else. Reload it and try again.";
+
     private readonly AppDbContext _db;
     private readonly ICurrentUser _currentUser;
     private readonly TimeProvider _timeProvider;
@@ -218,6 +220,13 @@ public sealed class TaskService : ITaskService
             throw new ForbiddenException("Only the task's creator or an admin can edit this task.");
         }
 
+        // The editor's version must still be the current one. The revision read here is also the
+        // concurrency token of the save, so a change that lands in between is refused there too.
+        if (request.ExpectedRevision is { } expectedRevision && expectedRevision != task.Revision)
+        {
+            throw new ConflictException(TaskChangedMessage);
+        }
+
         if (request.DueDate?.Date != task.DueDate)
         {
             EnsureDueDateNotInPast(request.DueDate);
@@ -346,7 +355,7 @@ public sealed class TaskService : ITaskService
         }
         catch (DbUpdateConcurrencyException)
         {
-            throw new ConflictException("This task was changed by someone else. Reload it and try again.");
+            throw new ConflictException(TaskChangedMessage);
         }
     }
 
@@ -554,6 +563,9 @@ public sealed class TaskService : ITaskService
             new TaskPermissionsDto(
                 isAdmin || t.CreatedByUserId == userId,
                 isAdmin || t.CreatedByUserId == userId || t.AssignedToUserId == userId,
-                isAdmin || t.CreatedByUserId == userId));
+                isAdmin || t.CreatedByUserId == userId))
+        {
+            Revision = t.Revision,
+        };
     }
 }
