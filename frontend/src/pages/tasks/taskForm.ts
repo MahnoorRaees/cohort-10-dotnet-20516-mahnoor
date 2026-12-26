@@ -3,10 +3,12 @@ import type { Task, TaskPriority, TaskStatus } from '../../api/types';
 import { DESCRIPTION_MAX, TITLE_MAX, TITLE_MIN, dueDateValue } from '../../lib/tasks';
 
 /** Route ids come from the address bar: only a plain positive number is ever sent to the API. */
+const MAX_ID = 2_147_483_647; // the API's ids are 32-bit integers
+
 export function parseTaskId(value: string | undefined): number | null {
-  if (!value || !/^\d{1,9}$/.test(value)) return null;
+  if (!value || !/^[1-9]\d{0,9}$/.test(value)) return null;
   const id = Number(value);
-  return id >= 1 ? id : null;
+  return id <= MAX_ID ? id : null;
 }
 
 export interface FormValues {
