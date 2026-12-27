@@ -134,6 +134,8 @@ function TaskForm({ original: loaded, categories, users }: FormProps) {
     setErrors((current) => ({ ...current, [key]: undefined }));
   };
 
+  const missingRevisionMessage =
+    'This task cannot be saved safely right now because its version is missing. Reload the page and try again.';
   const conflictMessage =
     'Someone else changed this task while you were editing. Load the latest version, then make your changes again.';
 
@@ -153,6 +155,9 @@ function TaskForm({ original: loaded, categories, users }: FormProps) {
 
   const save = useMutation({
     mutationFn: async () => {
+      // Without a revision the API cannot refuse a stale save (for example a response from an older
+      // API during a rollout), so the form does not send one rather than risk overwriting a change.
+      if (original && !Number.isInteger(original.revision)) throw new ApiError(412, missingRevisionMessage);
       const body = {
         title: values.title.trim(),
         description: values.description.trim() || null,
