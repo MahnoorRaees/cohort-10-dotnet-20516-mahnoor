@@ -163,6 +163,28 @@ describe('Edit task', () => {
     expect(await screen.findByRole('textbox', { name: 'Title' })).toBeInTheDocument();
   });
 
+  it('refuses to save a task loaded without a revision, so no stale save goes out', async () => {
+    signInAs(sara);
+    let puts = 0;
+    // As an older API would send it: the same task, but with no revision field.
+    const withoutRevision: Partial<typeof task> = { ...task };
+    delete withoutRevision.revision;
+    mockApi({
+      'GET /api/users/me': () => json(sara),
+      'GET /api/categories': () => json(categories),
+      'GET /api/tasks/7': () => json(withoutRevision),
+      'PUT /api/tasks/7': () => {
+        puts++;
+        return json(task);
+      },
+    });
+    renderApp('/tasks/7/edit');
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Title' }), ' v2');
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('its version is missing');
+    expect(puts).toBe(0);
+  });
+
   it('does not offer the form to someone who may not edit', async () => {
     signInAs(sara);
     mockApi({
