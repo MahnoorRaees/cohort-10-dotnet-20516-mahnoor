@@ -85,5 +85,9 @@ export function MarbleRun({ counts }: { counts: RunCounts | undefined }) {
     stage.current?.setCounts({ pending, inProgress, completed, overdue }, !prefersReducedMotion());
   }, [pending, inProgress, completed, overdue]);
 
-  return <canvas ref={canvas} className="run-canvas" width={10} height={7} aria-hidden="true" />;
+  return (
+    <div aria-hidden="true">
+      <canvas ref={canvas} className="run-canvas" width={10} height={7} />
+    </div>
+  );
 }

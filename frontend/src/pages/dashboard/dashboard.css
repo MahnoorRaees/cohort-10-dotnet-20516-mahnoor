@@ -389,19 +389,28 @@
 }
 
 @media (max-width: 900px) {
+  /* One column, with the picture right under the headline and its explanation below it. */
   .hero {
-    grid-template-columns: minmax(0, 1fr);
-    padding-top: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding-top: 12px;
+    padding-bottom: 32px;
   }
   .hero-copy {
-    padding-bottom: 8px;
+    display: contents;
   }
   .hero-copy p {
     max-width: 34em;
   }
+  .hero-copy .hero-about,
+  .hero-copy .btn {
+    order: 1;
+  }
   .run {
-    justify-self: center;
-    margin-bottom: 28px;
+    align-self: center;
+    margin: 0 0 12px;
   }
   /* On a small screen the numbers stand under the picture instead of on it. */
   .run-labels {

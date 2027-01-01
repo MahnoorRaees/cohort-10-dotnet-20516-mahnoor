@@ -30,7 +30,7 @@ export function Hero({ firstName, isAdmin, stats }: Props) {
         </p>
         <h1 id="hero-title">{data ? headline(data) : isAdmin ? "Your team's tasks" : 'Your tasks'}</h1>
         {data ? <p className="hero-due">{dueSummary(data)}</p> : null}
-        <p>
+        <p className="hero-about">
           A marble is a task. It waits at the top, rolls while someone works on it, and lands in the bowl when
           it is done. Late tasks add a red one.
         </p>
