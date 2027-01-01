@@ -133,8 +133,12 @@ public sealed class DashboardService : IDashboardService
         var admins = roles.Where(r => r.Role == UserRole.Admin).Sum(r => r.Count);
         var regular = roles.Where(r => r.Role == UserRole.User).Sum(r => r.Count);
 
+        // No owner, or an owner whose account was deleted: both are waiting for someone to take them.
+        // Tasks keep the id of a deleted owner, but deleted accounts are filtered out of Users.
         var unassignedOpen = await _db.Tasks.AsNoTracking()
-            .CountAsync(t => t.AssignedToUserId == null && t.Status != TaskItemStatus.Completed, cancellationToken);
+            .CountAsync(
+                t => t.Status != TaskItemStatus.Completed && !_db.Users.Any(u => u.Id == t.AssignedToUserId),
+                cancellationToken);
 
         return new AdminOverviewDto(
             new UserCountsDto(admins + regular, admins, regular, newUsers),

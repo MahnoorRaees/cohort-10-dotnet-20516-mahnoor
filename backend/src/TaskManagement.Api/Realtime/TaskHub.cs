@@ -39,25 +39,33 @@ public sealed class TaskHub : Hub
         var userId = user.GetUserId();
 
         _connections.Add(Context, userId);
-
-        // The token was checked before the connection was registered. If it was revoked in between,
-        // CloseAll did not see this connection, so check again now that it can.
-        if (!await TokenRevocationValidator.IsTokenStillValidAsync(user, _db, Context.ConnectionAborted))
+        try
         {
+            // The token was checked before the connection was registered. If it was revoked in between,
+            // CloseAll did not see this connection, so check again now that it can.
+            if (!await TokenRevocationValidator.IsTokenStillValidAsync(user, _db, Context.ConnectionAborted))
+            {
+                _connections.Remove(Context.ConnectionId);
+                _logger.RevokedTokenRejected();
+                Context.Abort();
+                return;
+            }
+
+            await Groups.AddToGroupAsync(Context.ConnectionId, UserGroup(userId), Context.ConnectionAborted);
+            if (user.IsInRole(AuthenticationExtensions.AdminRole))
+            {
+                await Groups.AddToGroupAsync(Context.ConnectionId, AdminsGroup, Context.ConnectionAborted);
+            }
+
+            _logger.RealtimeConnected(userId);
+            await base.OnConnectedAsync();
+        }
+        catch
+        {
+            // SignalR does not call OnDisconnectedAsync when this method fails, so clean up here.
             _connections.Remove(Context.ConnectionId);
-            _logger.RevokedTokenRejected();
-            Context.Abort();
-            return;
+            throw;
         }
-
-        await Groups.AddToGroupAsync(Context.ConnectionId, UserGroup(userId), Context.ConnectionAborted);
-        if (user.IsInRole(AuthenticationExtensions.AdminRole))
-        {
-            await Groups.AddToGroupAsync(Context.ConnectionId, AdminsGroup, Context.ConnectionAborted);
-        }
-
-        _logger.RealtimeConnected(userId);
-        await base.OnConnectedAsync();
     }
 
     public override Task OnDisconnectedAsync(Exception? exception)

@@ -29,7 +29,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const currentToken = useRef(session?.token ?? null);
   // While a password change is pending the server may already reject the old token, before the answer
   // with the new one arrives. That rejection is remembered here and only counts if the change fails.
-  const rotation = useRef<{ rejected: boolean } | null>(null);
+  // It belongs to the session that started the change: after a sign-out it must not protect the next one.
+  const rotation = useRef<{ attempt: number; rejected: boolean } | null>(null);
   useEffect(() => {
     currentToken.current = session?.token ?? null;
   }, [session]);
@@ -38,7 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // A request sent with no token names null, so it cannot end a session that has one.
       const rejected = event instanceof CustomEvent ? (event.detail as string | null) : currentToken.current;
       if (rejected !== currentToken.current) return;
-      if (rotation.current) rotation.current.rejected = true;
+      if (rotation.current?.attempt === attempt.current) rotation.current.rejected = true;
       else signOut('expired');
     };
     window.addEventListener(UNAUTHORIZED_EVENT, handler);
@@ -105,7 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const rotateSession = useCallback(
     async (request: () => Promise<AuthResponse>) => {
       const id = attempt.current;
-      const current = { rejected: false };
+      const current = { attempt: id, rejected: false };
       rotation.current = current;
       try {
         const response = await request();
