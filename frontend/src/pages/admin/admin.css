@@ -39,11 +39,11 @@
 .user-text span {
   overflow-wrap: anywhere;
 }
-.user-text span {
-  font-size: 13.5px;
+.user-text > span {
+  color: var(--muted);
 }
 .joined {
-  font-size: 13px;
+  color: var(--muted);
 }
 .row-actions {
   display: flex;
@@ -51,14 +51,14 @@
   flex: none;
 }
 .confirm-box {
-  border: 1px solid color-mix(in srgb, var(--coral) 40%, transparent);
+  border: 1px solid color-mix(in srgb, var(--late) 40%, transparent);
   border-radius: 18px;
   padding: 16px;
   margin-bottom: 14px;
-  background: color-mix(in srgb, var(--coral) 5%, transparent);
+  background: color-mix(in srgb, var(--late) 5%, transparent);
 }
 .confirm-box h3 {
-  font-size: 18px;
+  font-size: 20px;
   margin-bottom: 4px;
 }
 .confirm-box p {

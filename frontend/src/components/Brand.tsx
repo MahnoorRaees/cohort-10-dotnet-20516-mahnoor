@@ -7,13 +7,13 @@ function Logo() {
   );
 }
 
-export function Brand({ compact = false }: { compact?: boolean }) {
+export function Brand() {
   return (
     <span className="brand">
       <span className="brand-mark">
         <Logo />
       </span>
-      <span className={compact ? 'brand-name compact' : 'brand-name'}>Taskora</span>
+      <span>Taskora</span>
     </span>
   );
 }

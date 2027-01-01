@@ -103,7 +103,7 @@ export function TasksPage() {
 
   return (
     <div className="tasks-page">
-      <div className="pagehead rise">
+      <div className="pagehead">
         <div>
           <h1>Tasks</h1>
           <p>
@@ -176,7 +176,7 @@ export function TasksPage() {
       </div>
 
       {boardEmpty || listEmpty ? (
-        <div className="panel glass state rise">
+        <div className="panel surface state rise">
           {filtered ? (
             <>
               <h2>No tasks match these filters</h2>
@@ -216,7 +216,7 @@ export function TasksPage() {
       ) : list.isPending ? (
         <div className="skeleton" style={{ height: 320 }} aria-busy="true" aria-label="Loading tasks" />
       ) : list.isError ? (
-        <div className="panel glass state" role="alert">
+        <div className="panel surface state" role="alert">
           <h2>We could not load your tasks</h2>
           <p className="muted">{list.error.message}</p>
           <button type="button" className="btn" onClick={() => void list.refetch()}>

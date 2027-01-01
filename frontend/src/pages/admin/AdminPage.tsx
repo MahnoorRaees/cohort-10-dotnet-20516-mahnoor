@@ -12,7 +12,7 @@ export function AdminPage() {
 
   return (
     <div className="admin-page">
-      <div className="pagehead rise">
+      <div className="pagehead">
         <div>
           <h1>Admin</h1>
           <p>Manage the people who use Taskora and the categories tasks are sorted into.</p>

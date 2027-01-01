@@ -63,7 +63,7 @@ function TaskFormLoader({ id }: { id: number | null }) {
   if (categories.isError || (isAdmin && users.isError)) {
     const failed = categories.isError ? categories : users;
     return (
-      <div className="panel glass state" role="alert">
+      <div className="panel surface state" role="alert">
         <h2>We could not load the form options</h2>
         <p className="muted">{failed.error?.message}</p>
         <button type="button" className="btn" onClick={() => void failed.refetch()}>
@@ -77,7 +77,7 @@ function TaskFormLoader({ id }: { id: number | null }) {
   if (id !== null && task.isError && !task.data) {
     if (task.error instanceof ApiError && task.error.status === 404) return <NotFoundPage />;
     return (
-      <div className="panel glass state" role="alert">
+      <div className="panel surface state" role="alert">
         <h2>We could not load this task</h2>
         <p className="muted">{task.error.message}</p>
         <button type="button" className="btn" onClick={() => void task.refetch()}>
@@ -89,7 +89,7 @@ function TaskFormLoader({ id }: { id: number | null }) {
   const original = id === null ? null : (task.data ?? null);
   if (original && !original.permissions.canEdit) {
     return (
-      <div className="panel glass state" role="alert">
+      <div className="panel surface state" role="alert">
         <h2>You cannot edit this task</h2>
         <p className="muted">Only the person who created it or an admin can edit it.</p>
         <Link to={`/tasks/${original.id}`} className="btn">
@@ -217,11 +217,11 @@ function TaskForm({ original: loaded, categories, users }: FormProps) {
 
   return (
     <div className="task-form-page">
-      <Link to={backTo} className="back-link">
-        <Icon name="back" /> {original ? 'Back to the task' : 'All tasks'}
-      </Link>
-      <div className="pagehead rise">
+      <div className="pagehead">
         <div>
+          <Link to={backTo} className="back-link">
+            <Icon name="back" /> {original ? 'Back to the task' : 'All tasks'}
+          </Link>
           <h1>{original ? 'Edit task' : 'New task'}</h1>
           <p>
             {original
@@ -232,7 +232,7 @@ function TaskForm({ original: loaded, categories, users }: FormProps) {
       </div>
 
       <form
-        className="panel glass task-form rise"
+        className="panel surface task-form rise"
         onSubmit={onSubmit}
         noValidate
         style={{ ['--i' as string]: 1 }}

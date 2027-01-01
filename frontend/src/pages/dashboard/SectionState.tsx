@@ -4,7 +4,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 export function SectionState({ query, label }: { query: UseQueryResult<unknown>; label: string }) {
   if (query.isError) {
     return (
-      <div className="panel glass state section-gap" role="alert">
+      <div className="panel surface state" role="alert">
         <h2>We could not load {label}</h2>
         <p className="muted">{query.error.message}</p>
         <button type="button" className="btn" onClick={() => void query.refetch()}>

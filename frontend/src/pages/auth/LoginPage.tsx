@@ -116,7 +116,7 @@ export function LoginPage() {
           : 'Create account';
 
   return (
-    <div className="auth">
+    <main className="auth">
       <div className="auth-form">
         <Brand />
         <div className="auth-box rise">
@@ -145,85 +145,88 @@ export function LoginPage() {
             </button>
           </div>
 
-          <form
-            className="auth-fields"
+          <div
             id="auth-panel"
             role="tabpanel"
             aria-labelledby={mode === 'signin' ? 'auth-tab-signin' : 'auth-tab-signup'}
-            onSubmit={onSubmit}
-            noValidate
           >
-            <div className="auth-head">
-              <h1>{mode === 'signin' ? 'Welcome back' : 'Create your account'}</h1>
-              <p>
-                {mode === 'signin'
-                  ? 'Sign in to pick up where you left off.'
-                  : 'Free to join. New accounts get the User role.'}
-              </p>
-            </div>
+            <form className="auth-fields" onSubmit={onSubmit} noValidate>
+              <div className="auth-head">
+                <h1>{mode === 'signin' ? 'Welcome back' : 'Create your account'}</h1>
+                <p>
+                  {mode === 'signin'
+                    ? 'Sign in to pick up where you left off.'
+                    : 'Free to join. New accounts get the User role.'}
+                </p>
+              </div>
 
-            {notice === 'expired' ? (
-              <p className="notice">Your session has ended. Please sign in again.</p>
-            ) : null}
-            {notice === 'manual' ? <p className="notice">You have signed out.</p> : null}
+              {notice === 'expired' ? (
+                <p className="notice">Your session has ended. Please sign in again.</p>
+              ) : null}
+              {notice === 'manual' ? <p className="notice">You have signed out.</p> : null}
 
-            {mode === 'signup' ? (
+              {mode === 'signup' ? (
+                <TextField
+                  label="Full name"
+                  icon="user"
+                  autoComplete="name"
+                  placeholder="Your full name"
+                  maxLength={100}
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  error={errors.fullName}
+                />
+              ) : null}
               <TextField
-                label="Full name"
-                icon="user"
-                autoComplete="name"
-                placeholder="Your full name"
-                maxLength={100}
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                error={errors.fullName}
+                label="Email"
+                icon="mail"
+                type="email"
+                autoComplete={mode === 'signin' ? 'username' : 'email'}
+                placeholder="you@company.com"
+                maxLength={256}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                error={errors.email}
               />
-            ) : null}
-            <TextField
-              label="Email"
-              icon="mail"
-              type="email"
-              autoComplete={mode === 'signin' ? 'username' : 'email'}
-              placeholder="you@company.com"
-              maxLength={256}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              error={errors.email}
-            />
-            <PasswordField
-              label="Password"
-              autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-              placeholder={mode === 'signin' ? 'Your password' : 'Create a password'}
-              maxLength={mode === 'signin' ? 128 : 64}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              error={errors.password}
-              hint={
-                mode === 'signup' ? (
-                  <span className="rules">
-                    <span className={rules.length ? 'ok' : undefined}>8 to 64 characters</span>
-                    <span className={rules.mixedCase ? 'ok' : undefined}>Upper and lower case</span>
-                    <span className={rules.digit ? 'ok' : undefined}>A number</span>
-                  </span>
-                ) : undefined
-              }
-            />
+              <PasswordField
+                label="Password"
+                autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                placeholder={mode === 'signin' ? 'Your password' : 'Create a password'}
+                maxLength={mode === 'signin' ? 128 : 64}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                error={errors.password}
+                hint={
+                  mode === 'signup' ? (
+                    <span className="rules">
+                      <span className={rules.length ? 'ok' : undefined}>8 to 64 characters</span>
+                      <span className={rules.mixedCase ? 'ok' : undefined}>Upper and lower case</span>
+                      <span className={rules.digit ? 'ok' : undefined}>A number</span>
+                    </span>
+                  ) : undefined
+                }
+              />
 
-            {formError ? (
-              <p className="form-error" role="alert">
-                {formError}
-              </p>
-            ) : null}
+              {formError ? (
+                <p className="form-error" role="alert">
+                  {formError}
+                </p>
+              ) : null}
 
-            <button className="btn btn-primary auth-submit" type="submit" disabled={busy || waitSeconds > 0}>
-              {submitLabel}
-              {!busy && waitSeconds === 0 ? <Icon name="arrow" /> : null}
-            </button>
-          </form>
+              <button
+                className="btn btn-primary auth-submit"
+                type="submit"
+                disabled={busy || waitSeconds > 0}
+              >
+                {submitLabel}
+                {!busy && waitSeconds === 0 ? <Icon name="arrow" /> : null}
+              </button>
+            </form>
+          </div>
         </div>
         <p className="auth-foot muted">Your session ends when you close this tab.</p>
       </div>
       <Showcase />
-    </div>
+    </main>
   );
 }

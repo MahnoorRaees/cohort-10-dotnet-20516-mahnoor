@@ -146,7 +146,7 @@ function ImportPanel({
   const finished = progress !== null && !running;
 
   return (
-    <section id="import-panel" className="panel glass import-panel" aria-labelledby="import-title">
+    <section id="import-panel" className="panel surface import-panel" aria-labelledby="import-title">
       <div className="panel-head">
         <div>
           <h2 id="import-title">Import tasks from a CSV file</h2>

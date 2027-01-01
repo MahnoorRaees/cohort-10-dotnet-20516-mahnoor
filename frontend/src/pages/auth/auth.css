@@ -1,39 +1,39 @@
 .auth {
   min-height: 100dvh;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  grid-template-columns: minmax(420px, 5fr) minmax(0, 8fr);
 }
 .auth-form {
   display: flex;
   flex-direction: column;
   gap: 24px;
-  padding: 32px max(24px, env(safe-area-inset-left, 0px)) 24px;
+  padding: 28px clamp(20px, 4vw, 56px) 24px;
 }
 .auth-box {
   width: 100%;
-  max-width: 400px;
+  max-width: 420px;
   margin: auto;
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 26px;
 }
 .auth-fields {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 .auth-head h1 {
-  font-size: clamp(30px, 3vw, 38px);
-  font-weight: 800;
+  font-size: clamp(40px, 3.6vw, 52px);
+  line-height: 1;
 }
 .auth-head p {
-  margin: 8px 0 0;
-  color: var(--muted);
+  margin: 10px 0 0;
+  font-size: 18px;
 }
 .auth-submit {
   min-height: 54px;
-  font-size: 16px;
-  margin-top: 4px;
+  font-size: 18px;
+  margin-top: 6px;
 }
 .auth-submit .icon {
   transition: transform 0.2s;
@@ -43,236 +43,51 @@
 }
 .auth-foot {
   margin: 0;
-  font-size: 12.5px;
   text-align: center;
 }
 .rules span.ok::before {
   background: currentColor;
 }
 
-/* Decorative preview */
+/* The marble run beside the form. */
 .showcase {
-  position: relative;
-  margin: 16px;
-  border-radius: 32px;
-  overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 36px;
-  padding: 48px clamp(28px, 5vw, 72px);
-  border: 1px solid var(--edge);
-  background:
-    radial-gradient(
-      60% 50% at 85% 10%,
-      light-dark(rgba(45, 212, 191, 0.35), rgba(45, 212, 191, 0.18)),
-      transparent 70%
-    ),
-    radial-gradient(
-      70% 60% at 0% 100%,
-      light-dark(rgba(99, 102, 241, 0.32), rgba(99, 102, 241, 0.28)),
-      transparent 70%
-    ),
-    light-dark(#e4e7fb, #10142e);
-}
-.showcase::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(
-    light-dark(rgba(11, 16, 38, 0.12), rgba(255, 255, 255, 0.08)) 1px,
-    transparent 1px
-  );
-  background-size: 22px 22px;
-  mask-image: radial-gradient(80% 70% at 50% 50%, #000, transparent);
-  pointer-events: none;
-}
-.showcase-copy {
-  position: relative;
+  gap: 28px;
+  padding: 36px clamp(20px, 3.4vw, 56px);
+  background: linear-gradient(var(--field), var(--field-end));
+  overflow: hidden;
 }
 .showcase-copy h2 {
-  font-size: clamp(34px, 3.6vw, 52px);
-  font-weight: 800;
-  letter-spacing: -0.035em;
-}
-.showcase-copy h2 span {
-  background: linear-gradient(90deg, var(--indigo), var(--teal));
-  background-clip: text;
-  color: transparent;
+  font-size: clamp(40px, 4.3vw, 68px);
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+  max-width: 11em;
+  text-wrap: balance;
 }
 .showcase-copy p {
   margin: 14px 0 0;
-  color: var(--muted);
-  font-size: 17px;
-  max-width: 40ch;
+  font-size: 19px;
+  line-height: 1.4;
+  max-width: 34em;
 }
-.window {
-  position: relative;
-  max-width: 520px;
+.showcase-run {
   width: 100%;
-  background: var(--solid);
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  box-shadow: 0 30px 70px light-dark(rgba(30, 35, 90, 0.18), rgba(0, 0, 0, 0.5));
-  padding: 0 18px 14px;
-  rotate: -1.2deg;
-  transition: opacity 0.5s;
-  animation: rise 0.6s var(--ease) 0.16s both;
+  max-width: min(980px, 88dvh);
+  align-self: center;
+  animation: appear 0.5s both;
 }
-.window.fade {
-  opacity: 0;
-}
-.window-top {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 44px;
-  border-bottom: 1px solid var(--line);
-  margin: 0 -18px 14px;
-  padding: 0 16px;
-  font-size: 12.5px;
-  color: var(--muted);
-  font-weight: 600;
-}
-.window-top i {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: light-dark(#dde0ee, #2a3052);
-}
-.window-top span {
-  margin-left: 10px;
-}
-.window-head {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: 10px;
-  font-size: 13px;
-}
-.window-head b {
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.window-bar {
-  flex: 1;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--soft);
-  overflow: hidden;
-}
-.window-bar em {
-  display: block;
-  height: 100%;
-  border-radius: 4px;
-  background: linear-gradient(90deg, var(--indigo), var(--teal));
-  transition: width 0.6s var(--ease);
-}
-.window-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 4px;
-  border-top: 1px solid var(--line);
-  font-size: 14px;
-}
-.window-row:first-of-type {
-  border-top: 0;
-}
-.window-row .tick {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 2px solid light-dark(#c5cae0, #3a4166);
-  display: grid;
-  place-items: center;
-  color: #fff;
-  transition:
-    background 0.3s,
-    border-color 0.3s,
-    transform 0.3s;
-}
-.window-row .tick .icon {
-  width: 13px;
-  height: 13px;
-  stroke-width: 3;
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-.window-row .title {
-  flex: 1;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  transition: color 0.3s;
-}
-.window-row .avatar,
-.showcase-note .avatar {
-  width: 26px;
-  height: 26px;
-  font-size: 10px;
-}
-.window-row.done .tick {
-  background: var(--teal);
-  border-color: var(--teal);
-  transform: scale(1.08);
-}
-.window-row.done .tick .icon {
-  opacity: 1;
-}
-.window-row.done .title {
-  color: var(--muted);
-  text-decoration: line-through;
-}
-.showcase-note {
-  position: absolute;
-  right: clamp(20px, 4vw, 56px);
-  bottom: 40px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 16px 12px 12px;
-  border-radius: 18px;
-  background: var(--glass);
-  backdrop-filter: blur(18px);
-  border: 1px solid var(--edge);
-  box-shadow: var(--shadow);
-  opacity: 0;
-  transform: translateY(12px);
-  transition:
-    opacity 0.4s,
-    transform 0.4s var(--ease);
-}
-.showcase-note.on {
-  opacity: 1;
-  transform: none;
-}
-.showcase-note .avatar {
-  width: 34px;
-  height: 34px;
-  font-size: 12px;
-}
-.showcase-note b {
-  display: block;
-  font-size: 13.5px;
-}
-.showcase-note small {
-  display: block;
-  font-size: 12px;
-  color: var(--muted);
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
 @media (max-width: 980px) {
   .auth {
     grid-template-columns: minmax(0, 1fr);
   }
-  .showcase {
-    display: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .window {
-    rotate: none;
+  .auth-form {
+    min-height: 88dvh;
   }
 }

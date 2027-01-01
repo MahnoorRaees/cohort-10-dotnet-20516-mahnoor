@@ -53,7 +53,7 @@ function TaskDetail({ id }: { id: number }) {
       // It was on screen a moment ago: someone deleted it or took away your access meanwhile.
       if (task.data) {
         return (
-          <div className="panel glass state" role="alert">
+          <div className="panel surface state" role="alert">
             <h2>This task is no longer available</h2>
             <p className="muted">“{task.data.title}” was deleted, or it is no longer shared with you.</p>
             <Link to="/tasks" className="btn">
@@ -65,7 +65,7 @@ function TaskDetail({ id }: { id: number }) {
       return <NotFoundPage />;
     }
     return (
-      <div className="panel glass state" role="alert">
+      <div className="panel surface state" role="alert">
         <h2>We could not load this task</h2>
         <p className="muted">{task.error.message}</p>
         <button type="button" className="btn" onClick={() => void task.refetch()}>
@@ -91,11 +91,11 @@ function TaskDetail({ id }: { id: number }) {
 
   return (
     <div className="task-detail">
-      <Link to="/tasks" className="back-link">
-        <Icon name="back" /> All tasks
-      </Link>
-      <div className="pagehead rise">
+      <div className="pagehead">
         <div>
+          <Link to="/tasks" className="back-link">
+            <Icon name="back" /> All tasks
+          </Link>
           <div className="chips">
             <StatusChip status={t.status} />
             <PriorityChip priority={t.priority} />
@@ -130,7 +130,7 @@ function TaskDetail({ id }: { id: number }) {
 
       {confirming ? (
         <div
-          className="panel glass confirm rise"
+          className="panel surface confirm rise"
           role="alertdialog"
           aria-labelledby="confirm-title"
           aria-describedby="confirm-text"
@@ -156,14 +156,18 @@ function TaskDetail({ id }: { id: number }) {
       ) : null}
 
       <div className="detail-grid">
-        <section className="panel glass rise" style={{ ['--i' as string]: 1 }} aria-labelledby="about-title">
+        <section
+          className="panel surface rise"
+          style={{ ['--i' as string]: 1 }}
+          aria-labelledby="about-title"
+        >
           <h2 id="about-title" className="sr-only">
             Details
           </h2>
           {t.description ? (
             <p className="description">{t.description}</p>
           ) : (
-            <p className="muted">No description.</p>
+            <p className="description muted">No description.</p>
           )}
 
           {t.permissions.canChangeStatus ? (
@@ -225,7 +229,7 @@ function TaskDetail({ id }: { id: number }) {
         </section>
 
         <section
-          className="panel glass rise"
+          className="panel surface rise"
           style={{ ['--i' as string]: 2 }}
           aria-labelledby="activity-title"
         >

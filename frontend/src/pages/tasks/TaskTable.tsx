@@ -14,7 +14,7 @@ export function TaskTable({ result, onPage }: Props) {
   const first = (result.page - 1) * result.pageSize + 1;
   const last = first + result.items.length - 1;
   return (
-    <section className="panel glass rise task-table-wrap" aria-label="Tasks">
+    <section className="panel surface rise task-table-wrap" aria-label="Tasks">
       <div className="table-scroll">
         <table className="task-table">
           <thead>

@@ -25,7 +25,7 @@ describe('AppShell', () => {
     mockApi({ 'GET /api/users/me': () => json(ayesha), 'GET /api/dashboard/stats': () => json(stats) });
     renderApp('/');
     expect(await screen.findAllByRole('link', { name: /admin/i })).not.toHaveLength(0);
-    expect(screen.getByText('Admin · sees every task')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Your profile, Ayesha Khan' })).toHaveTextContent('Admin');
   });
 
   it('shows the live-update status in the top bar', async () => {
@@ -39,7 +39,7 @@ describe('AppShell', () => {
     signInAs(sara);
     mockApi({ 'GET /api/users/me': () => json(sara), 'GET /api/dashboard/stats': () => json(stats) });
     renderApp('/admin');
-    expect(await screen.findByRole('heading', { name: /, Sara$/ })).toBeInTheDocument();
+    expect(await screen.findByText(/, Sara$/)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^admin$/i })).not.toBeInTheDocument();
   });
 
@@ -59,7 +59,7 @@ describe('AppShell', () => {
     signInAs(sara);
     mockApi({ 'GET /api/users/me': () => json(sara), 'GET /api/dashboard/stats': () => json(stats) });
     renderApp('/');
-    await screen.findByRole('heading', { name: /, Sara$/ });
+    await screen.findByText(/, Sara$/);
     act(() => {
       window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
     });
@@ -70,12 +70,12 @@ describe('AppShell', () => {
     signInAs(sara);
     mockApi({ 'GET /api/users/me': () => json(sara), 'GET /api/dashboard/stats': () => json(stats) });
     renderApp('/');
-    await screen.findByRole('heading', { name: /, Sara$/ });
+    await screen.findByText(/, Sara$/);
     act(() => {
       window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT, { detail: 'an-older-token' }));
       window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT, { detail: null }));
     });
-    expect(screen.getByRole('heading', { name: /, Sara$/ })).toBeInTheDocument();
+    expect(screen.getByText(/, Sara$/)).toBeInTheDocument();
     act(() => {
       window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT, { detail: 'token-for-2' }));
     });

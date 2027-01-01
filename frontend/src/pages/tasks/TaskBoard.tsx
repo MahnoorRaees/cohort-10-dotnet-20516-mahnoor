@@ -2,6 +2,7 @@ import { useState, type DragEvent } from 'react';
 import { Link } from 'react-router';
 import { TASK_STATUSES, type PagedResult, type Task, type TaskStatus } from '../../api/types';
 import { Avatar } from '../../components/Avatar';
+import { Marble } from '../../components/Marble';
 import { PriorityChip } from '../../components/TaskChips';
 import { formatDueDate, statusLabels } from '../../lib/tasks';
 
@@ -46,7 +47,7 @@ export function TaskBoard({ columns, movingId, onMove }: Props) {
         return (
           <section
             key={column.status}
-            className={`board-col glass rise${over === column.status ? ' drop' : ''}`}
+            className={`board-col surface rise${over === column.status ? ' drop' : ''}`}
             style={{ ['--i' as string]: i + 1 }}
             aria-labelledby={headingId}
             onDragOver={(e) => {
@@ -62,7 +63,7 @@ export function TaskBoard({ columns, movingId, onMove }: Props) {
           >
             <header className="board-head">
               <h2 id={headingId}>
-                <i className={`dot dot-${column.status}`} />
+                <Marble of={column.status} size={28} />
                 {statusLabels[column.status]}
               </h2>
               <span className="count" aria-label={`${total} tasks`}>

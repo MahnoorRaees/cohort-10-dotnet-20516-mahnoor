@@ -24,7 +24,7 @@ export function ProfilePage() {
 
   return (
     <div className="profile-page">
-      <div className="pagehead rise">
+      <div className="pagehead">
         <div>
           <h1>Profile</h1>
           <p>Your details, your password and how your tasks are going.</p>
@@ -33,7 +33,7 @@ export function ProfilePage() {
 
       <div className="profile-grid">
         <section
-          className="panel glass profile-card rise"
+          className="panel surface profile-card rise"
           style={{ ['--i' as string]: 1 }}
           aria-label="Your account"
         >
@@ -124,7 +124,7 @@ function NameForm() {
 
   return (
     <form
-      className="panel glass profile-form rise"
+      className="panel surface profile-form rise"
       style={{ ['--i' as string]: 2 }}
       onSubmit={onSubmit}
       noValidate
@@ -238,7 +238,7 @@ function PasswordForm() {
   const rules = checkPassword(next);
   return (
     <form
-      className="panel glass profile-form rise"
+      className="panel surface profile-form rise"
       style={{ ['--i' as string]: 3 }}
       onSubmit={onSubmit}
       noValidate

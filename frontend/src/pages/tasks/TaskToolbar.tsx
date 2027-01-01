@@ -35,7 +35,7 @@ export function TaskToolbar({ filters, categories, users, onChange }: Props) {
   }
 
   return (
-    <div className="task-toolbar glass" role="search" aria-label="Filter tasks">
+    <div className="task-toolbar" role="search" aria-label="Filter tasks">
       <label className="input-wrap task-search">
         <span className="sr-only">Search tasks</span>
         <Icon name="search" />

@@ -1,25 +1,30 @@
 /* Design tokens. light-dark() picks the value for the active colour scheme. */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#edf0f8, #090c1a);
-  --ink: light-dark(#0b1026, #e8ebf8);
-  --muted: light-dark(#4b5578, #a0a8cb);
-  --glass: light-dark(rgba(255, 255, 255, 0.74), rgba(22, 27, 52, 0.72));
-  --solid: light-dark(#fff, #161b34);
-  --edge: light-dark(rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.07));
-  --line: light-dark(rgba(11, 16, 38, 0.08), rgba(255, 255, 255, 0.08));
-  --field: light-dark(rgba(255, 255, 255, 0.9), rgba(9, 12, 26, 0.55));
-  --soft: light-dark(rgba(79, 70, 229, 0.08), rgba(139, 133, 255, 0.12));
-  --indigo: light-dark(#4f46e5, #8b85ff);
-  --teal: light-dark(#0d8f80, #2dd4bf);
-  --coral: light-dark(#d93a3f, #ff6b6f);
-  --amber: light-dark(#b45309, #fbbf24);
-  --on-accent: light-dark(#fff, #0b1026);
-  --shadow: 0 24px 60px light-dark(rgba(11, 16, 38, 0.1), rgba(0, 0, 0, 0.45));
-  --radius: 26px;
+  /* The pink the marble run stands on, and the paper everything else is written on. */
+  --field: light-dark(#f6cbc7, #2b0d1f);
+  --field-end: light-dark(#f8ded3, #3a142a);
+  --paper: light-dark(#fdf3ee, #1e0a17);
+  --surface: light-dark(#fffaf7, #2b1121);
+  --raised: light-dark(#fff, #3b1a2f);
+  --soft: light-dark(#f9e2dc, #3a182c);
+  --input: light-dark(#fff, #1e0a17);
+  --ink: light-dark(#4a1030, #fbe9e4);
+  --muted: light-dark(#7a4459, #d6a9b4);
+  --line: light-dark(#ecc9c4, #57304a);
+  --edge: light-dark(#b98a95, #8d5f78);
+  /* Buttons and links. */
+  --accent: light-dark(#4a1030, #f9cdc8);
+  --on-accent: light-dark(#fff, #2b0d1f);
+  /* The marbles: waiting, rolling and late. */
+  --wait: light-dark(#2f45a8, #a5b4ff);
+  --warm: light-dark(#9a4a00, #ffb950);
+  --late: light-dark(#a30f22, #ff9a9d);
+  --ok: light-dark(#226b4c, #86dcb2);
+  --radius: 24px;
+  --gutter: max(4vw, calc((100vw - 1440px) / 2), 16px);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --display: 'Plus Jakarta Sans Variable', 'Inter Variable', system-ui, sans-serif;
-  --body: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font: 'Gabarito Variable', 'Trebuchet MS', system-ui, sans-serif;
 }
 :root[data-theme='light'] {
   color-scheme: light;

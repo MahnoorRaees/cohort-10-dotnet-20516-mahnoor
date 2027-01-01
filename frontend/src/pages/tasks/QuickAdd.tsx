@@ -60,7 +60,7 @@ export function QuickAdd({
   };
 
   return (
-    <form className="quick-add glass rise" onSubmit={submit} aria-label="Quick add a task">
+    <form className="quick-add surface rise" onSubmit={submit} aria-label="Quick add a task">
       <div className="quick-row">
         <Icon name="plus" />
         <input

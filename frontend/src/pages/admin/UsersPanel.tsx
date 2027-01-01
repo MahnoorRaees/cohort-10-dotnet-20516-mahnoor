@@ -51,7 +51,7 @@ export function UsersPanel() {
   });
 
   return (
-    <section className="panel glass rise" aria-labelledby="users-title">
+    <section className="panel surface rise" aria-labelledby="users-title">
       <div className="panel-head">
         <div>
           <h2 id="users-title">Users</h2>
@@ -136,7 +136,7 @@ export function UsersPanel() {
                     </b>
                     <span className="muted">{u.email}</span>
                   </div>
-                  <span className={u.role === 'Admin' ? 'chip s-InProgress' : 'chip p-Low'}>{u.role}</span>
+                  <span className={u.role === 'Admin' ? 'chip role-Admin' : 'chip p-Low'}>{u.role}</span>
                   <span className="muted joined">Joined {formatDateTime(u.createdAt).split(',')[0]}</span>
                   {/* The API refuses to remove the admin or yourself, so neither gets the button. */}
                   {u.role !== 'Admin' && !isMe ? (

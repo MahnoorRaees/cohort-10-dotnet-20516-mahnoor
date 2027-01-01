@@ -57,7 +57,7 @@ export function CategoriesPanel() {
   };
 
   return (
-    <section className="panel glass rise" aria-labelledby="categories-title">
+    <section className="panel surface rise" aria-labelledby="categories-title">
       <div className="panel-head">
         <div>
           <h2 id="categories-title">Categories</h2>

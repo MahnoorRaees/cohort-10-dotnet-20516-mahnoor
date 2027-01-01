@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useLocation } from 'react-router';
+import { Link, NavLink, Outlet } from 'react-router';
 import { useAuth } from '../auth/useAuth';
 import { Avatar } from '../components/Avatar';
 import { Brand } from '../components/Brand';
@@ -16,7 +16,6 @@ interface NavItem {
 
 export function AppShell() {
   const { user, isAdmin, signOut } = useAuth();
-  const location = useLocation();
   const live = useLiveUpdates(user?.id);
   if (!user) return null;
 
@@ -26,70 +25,60 @@ export function AppShell() {
     { to: '/profile', label: 'Profile', icon: 'user' },
     ...(isAdmin ? [{ to: '/admin', label: 'Admin', icon: 'shield' as const }] : []),
   ];
-  const current = nav.find((item) =>
-    item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to),
-  );
-
-  const links = (showLabels: boolean) =>
-    nav.map((item) => (
-      <NavLink
-        key={item.to}
-        to={item.to}
-        end={item.to === '/'}
-        className="nav-link"
-        aria-label={showLabels ? undefined : item.label}
-      >
-        <Icon name={item.icon} />
-        {showLabels ? <span className="nav-label">{item.label}</span> : null}
-      </NavLink>
-    ));
 
   return (
     <div className="shell">
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <aside className="sidebar glass" aria-label="Main">
-        <div className="sidebar-brand">
+      <header className="topbar">
+        <Link to="/" className="home" aria-label="Taskora, go to the dashboard">
           <Brand />
-        </div>
-        <nav className="sidebar-nav">{links(true)}</nav>
+        </Link>
+        <nav className="topnav" aria-label="Main">
+          {nav.map((item) => (
+            <NavLink key={item.to} to={item.to} end={item.to === '/'} className="nav-link">
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
         <div className="grow" />
-        <button type="button" className="nav-link danger" onClick={() => signOut('manual')}>
-          <Icon name="logout" />
-          <span className="nav-label">Log out</span>
-        </button>
-      </aside>
-
-      <div className="shell-main">
-        <header className="topbar">
-          <p className="crumb">
-            Taskora · <b>{current?.label ?? 'Page'}</b>
-          </p>
-          <div className="grow" />
-          <LiveBadge status={live} />
-          <ThemeButton />
-          <NavLink to="/profile" className="me" aria-label={`Your profile, ${user.fullName}`}>
-            <Avatar id={user.id} name={user.fullName} size={42} />
-            <span className="me-text">
-              <b>{user.fullName}</b>
-              <span>{isAdmin ? 'Admin · sees every task' : 'User · own and assigned tasks'}</span>
-            </span>
-          </NavLink>
-        </header>
-        <main id="main" tabIndex={-1}>
-          <Outlet />
-        </main>
-      </div>
-
-      <nav className="mobilebar glass" aria-label="Main">
-        {links(false)}
+        <LiveBadge status={live} />
+        <ThemeButton />
+        <NavLink to="/profile" className="me" aria-label={`Your profile, ${user.fullName}`}>
+          <Avatar id={user.id} name={user.fullName} size={40} />
+          <span className="me-text">
+            <b>{user.fullName}</b>
+            <span>{user.role}</span>
+          </span>
+        </NavLink>
         <button
           type="button"
-          className="nav-link danger"
+          className="icon-btn log-out"
           onClick={() => signOut('manual')}
           aria-label="Log out"
+          title="Log out"
         >
+          <Icon name="logout" />
+        </button>
+      </header>
+      <main id="main" tabIndex={-1}>
+        <Outlet />
+      </main>
+
+      <nav className="mobilebar" aria-label="Main, at the bottom">
+        {nav.map((item) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.to === '/'}
+            className="nav-link"
+            aria-label={item.label}
+          >
+            <Icon name={item.icon} />
+          </NavLink>
+        ))}
+        <button type="button" className="nav-link" onClick={() => signOut('manual')} aria-label="Log out">
           <Icon name="logout" />
         </button>
       </nav>

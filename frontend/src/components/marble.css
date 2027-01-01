@@ -1,0 +1,12 @@
+.marble-Pending {
+  background-image: url('../scene/marble-waiting.webp');
+}
+.marble-InProgress {
+  background-image: url('../scene/marble-rolling.webp');
+}
+.marble-Completed {
+  background-image: url('../scene/marble-done.webp');
+}
+.marble-Overdue {
+  background-image: url('../scene/marble-late.webp');
+}

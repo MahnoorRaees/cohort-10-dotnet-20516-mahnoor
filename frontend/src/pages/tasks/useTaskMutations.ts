@@ -30,7 +30,7 @@ export function changeErrorMessage(error: unknown): string {
 export function useChangeStatus() {
   const refresh = useRefreshTasks();
   return useMutation({
-    mutationFn: ({ task, status }: { task: Task; status: TaskStatus }) =>
+    mutationFn: ({ task, status }: { task: Pick<Task, 'id'>; status: TaskStatus }) =>
       tasksApi.changeStatus(task.id, status),
     // Refresh on failure as well: after a conflict or a delete the screen should show what the server has.
     onSettled: (_data, _error, { task }) => refresh(task.id),

@@ -45,7 +45,7 @@ describe('LoginPage', () => {
     await userEvent.type(screen.getByLabelText('Password'), 'Demo1234');
     await userEvent.click(screen.getByRole('button', { name: /^sign in/i }));
 
-    expect(await screen.findByRole('heading', { name: /, Sara$/ })).toBeInTheDocument();
+    expect(await screen.findByText(/, Sara$/)).toBeInTheDocument();
     expect(loadSession()?.user.email).toBe('sara@example.com');
     const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(JSON.parse(String(init.body))).toEqual({ email: 'sara@example.com', password: 'Demo1234' });
@@ -168,6 +168,6 @@ describe('LoginPage', () => {
     await userEvent.type(await screen.findByLabelText('Email'), 'sara@example.com');
     await userEvent.type(screen.getByLabelText('Password'), 'Demo1234');
     await userEvent.click(screen.getByRole('button', { name: /^sign in/i }));
-    expect(await screen.findByRole('heading', { name: /, Sara$/ })).toBeInTheDocument();
+    expect(await screen.findByText(/, Sara$/)).toBeInTheDocument();
   });
 });
