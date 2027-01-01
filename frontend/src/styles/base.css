@@ -288,8 +288,14 @@ h3 {
   place-items: center;
   color: #fff;
 }
-.brand-mark .icon {
-  stroke-width: 2.6;
+.brand-mark svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 7.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .avatar {
   width: 32px;

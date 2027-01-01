@@ -1,3 +1,5 @@
+<img src="frontend/public/favicon.svg" alt="Taskora logo" width="72" />
+
 # Task Management Tool
 
 [![Backend CI](https://github.com/10pshine-cohort-10/cohort-10-dotnet-20516-mahnoor/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/10pshine-cohort-10/cohort-10-dotnet-20516-mahnoor/actions/workflows/backend-ci.yml)
