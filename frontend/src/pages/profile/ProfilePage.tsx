@@ -98,9 +98,10 @@ function NameForm() {
 
   const save = useMutation({
     mutationFn: (name: string) => usersApi.updateMe(name),
-    onSuccess: (saved) => {
+    onSuccess: (saved, sent) => {
       updateUser(saved);
-      setFullName(saved.fullName);
+      // Keep what the user typed while the request was pending.
+      setFullName((typed) => (typed.trim() === sent ? saved.fullName : typed));
       setMessage({ kind: 'ok', text: 'Your name was saved.' });
     },
     onError: (e) => {
@@ -168,7 +169,7 @@ function NameForm() {
 type PasswordErrors = Partial<Record<'current' | 'next' | 'confirm', string>>;
 
 function PasswordForm() {
-  const { user, replaceSession } = useAuth();
+  const { user, rotateSession } = useAuth();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -190,10 +191,9 @@ function PasswordForm() {
   }, [waitUntil]);
 
   const change = useMutation({
-    mutationFn: () => usersApi.changePassword(current, next),
-    onSuccess: (response) => {
-      // The old token is revoked now; keep this tab signed in with the new one.
-      replaceSession(response);
+    // The old token is revoked by this; the tab stays signed in with the new one.
+    mutationFn: () => rotateSession(() => usersApi.changePassword(current, next)),
+    onSuccess: () => {
       setCurrent('');
       setNext('');
       setConfirm('');

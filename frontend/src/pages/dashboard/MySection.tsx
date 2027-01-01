@@ -26,7 +26,7 @@ function MyView({ overview }: { overview: MyOverview }) {
   const tiles = [
     { label: 'Assigned to me', value: overview.assignedToMeOpen, hint: 'Open tasks you own' },
     { label: 'Created by me', value: overview.createdByMeOpen, hint: 'Open tasks you made' },
-    { label: 'Done in the last 7 days', value: overview.completedLast7Days, hint: 'Tasks you completed' },
+    { label: 'Done in the last 7 days', value: overview.completedLast7Days, hint: 'Tasks assigned to you' },
   ];
 
   return (

@@ -138,4 +138,53 @@ describe('Admin · categories', () => {
     expect(await screen.findByText('“Office” was deleted.')).toBeInTheDocument();
     expect(await screen.findByText(/No categories yet/)).toBeInTheDocument();
   });
+
+  it('does not close a newer form when an earlier save finishes', async () => {
+    signInAs(ayesha);
+    let finish!: (response: Response) => void;
+    mockApi({
+      'GET /api/users/me': () => json(ayesha),
+      'GET /api/categories': () => json([]),
+      'POST /api/categories': () => new Promise<Response>((resolve) => (finish = resolve)),
+    });
+    renderApp('/admin?tab=categories');
+    await userEvent.click(await screen.findByRole('button', { name: /New category/ }));
+    await userEvent.type(screen.getByLabelText('Name'), 'Study');
+    await userEvent.click(screen.getByRole('button', { name: 'Add category' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await userEvent.click(screen.getByRole('button', { name: /New category/ }));
+    await userEvent.type(screen.getByLabelText('Name'), 'Draft');
+
+    finish(json({ id: 2, name: 'Study', description: null }, 201));
+    expect(await screen.findByText('“Study” was added.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Name')).toHaveValue('Draft');
+  });
+
+  it('keeps the list and an open form when a refresh fails', async () => {
+    signInAs(ayesha);
+    let down = false;
+    const categories = [
+      { id: 1, name: 'Work', description: null },
+      { id: 2, name: 'Study', description: null },
+    ];
+    mockApi({
+      'GET /api/users/me': () => json(ayesha),
+      'GET /api/categories': () => (down ? problem(500, 'Server error.') : json(categories)),
+      'DELETE /api/categories/2': () => {
+        down = true;
+        return new Response(null, { status: 204 });
+      },
+    });
+    renderApp('/admin?tab=categories');
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit Work' }));
+    await userEvent.type(screen.getByLabelText('Name'), ' draft');
+    await userEvent.click(screen.getByRole('button', { name: 'Delete Study' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Delete category' }));
+    expect(await screen.findByText(/could not be refreshed/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Name')).toHaveValue('Work draft');
+
+    down = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(screen.queryByText(/could not be refreshed/)).not.toBeInTheDocument());
+  });
 });

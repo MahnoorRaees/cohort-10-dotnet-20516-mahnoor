@@ -513,15 +513,6 @@ public sealed class TaskService : ITaskService
 
     private static IQueryable<TaskItem> ApplySorting(IQueryable<TaskItem> tasks, TaskSortField sortBy, SortDirection direction)
     {
-        // Status and priority are stored as strings, so sort by their logical rank, not alphabetically.
-        Expression<Func<TaskItem, int>> priorityRank = t =>
-            t.Priority == TaskPriority.Critical ? 3 :
-            t.Priority == TaskPriority.High ? 2 :
-            t.Priority == TaskPriority.Medium ? 1 : 0;
-        Expression<Func<TaskItem, int>> statusRank = t =>
-            t.Status == TaskItemStatus.Completed ? 2 :
-            t.Status == TaskItemStatus.InProgress ? 1 : 0;
-
         var ascending = direction == SortDirection.Asc;
         var sorted = sortBy switch
         {
@@ -529,8 +520,8 @@ public sealed class TaskService : ITaskService
                 // Tasks without a due date go last when sorting by "soonest due".
                 ? tasks.OrderBy(t => t.DueDate == null).ThenBy(t => t.DueDate)
                 : tasks.OrderByDescending(t => t.DueDate),
-            TaskSortField.Priority => ascending ? tasks.OrderBy(priorityRank) : tasks.OrderByDescending(priorityRank),
-            TaskSortField.Status => ascending ? tasks.OrderBy(statusRank) : tasks.OrderByDescending(statusRank),
+            TaskSortField.Priority => ascending ? tasks.OrderBy(TaskOrdering.PriorityRank) : tasks.OrderByDescending(TaskOrdering.PriorityRank),
+            TaskSortField.Status => ascending ? tasks.OrderBy(TaskOrdering.StatusRank) : tasks.OrderByDescending(TaskOrdering.StatusRank),
             TaskSortField.Title => ascending ? tasks.OrderBy(t => t.Title) : tasks.OrderByDescending(t => t.Title),
             _ => ascending ? tasks.OrderBy(t => t.CreatedAt) : tasks.OrderByDescending(t => t.CreatedAt),
         };

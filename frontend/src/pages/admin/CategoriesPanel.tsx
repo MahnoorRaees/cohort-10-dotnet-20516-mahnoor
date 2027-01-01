@@ -52,7 +52,6 @@ export function CategoriesPanel() {
   });
 
   const onSaved = (saved: Category, created: boolean) => {
-    setEditing(null);
     setMessage({ kind: 'ok', text: `“${saved.name}” was ${created ? 'added' : 'saved'}.` });
     void refresh();
   };
@@ -90,7 +89,7 @@ export function CategoriesPanel() {
       </div>
 
       {editing === 'new' ? (
-        <CategoryForm onCancel={() => setEditing(null)} onSaved={(c) => onSaved(c, true)} />
+        <CategoryForm onClose={() => setEditing(null)} onSaved={(c) => onSaved(c, true)} />
       ) : null}
 
       {confirming ? (
@@ -120,9 +119,19 @@ export function CategoriesPanel() {
         </div>
       ) : null}
 
+      {/* A failed refresh keeps the list, and any form open in it, on screen. */}
+      {categories.isRefetchError ? (
+        <div className="form-error" role="alert">
+          The list could not be refreshed.{' '}
+          <button type="button" className="btn btn-sm" onClick={() => void categories.refetch()}>
+            Try again
+          </button>
+        </div>
+      ) : null}
+
       {categories.isPending ? (
         <div className="skeleton" style={{ height: 200 }} aria-busy="true" aria-label="Loading categories" />
-      ) : categories.isError ? (
+      ) : categories.isLoadingError ? (
         <div className="state" role="alert">
           <p className="form-error">{categories.error.message}</p>
           <button type="button" className="btn" onClick={() => void categories.refetch()}>
@@ -138,7 +147,7 @@ export function CategoriesPanel() {
               <li key={c.id}>
                 <CategoryForm
                   category={c}
-                  onCancel={() => setEditing(null)}
+                  onClose={() => setEditing(null)}
                   onSaved={(saved) => onSaved(saved, false)}
                 />
               </li>
@@ -183,11 +192,13 @@ export function CategoriesPanel() {
 
 interface FormProps {
   category?: Category;
-  onCancel: () => void;
+  /** Cancelled, or saved while this form was still open. */
+  onClose: () => void;
+  /** Saved, even if this form was closed in the meantime. */
   onSaved: (category: Category) => void;
 }
 
-function CategoryForm({ category, onCancel, onSaved }: FormProps) {
+function CategoryForm({ category, onClose, onSaved }: FormProps) {
   const [name, setName] = useState(category?.name ?? '');
   const [description, setDescription] = useState(category?.description ?? '');
   const [errors, setErrors] = useState<{ name?: string; description?: string }>({});
@@ -220,7 +231,8 @@ function CategoryForm({ category, onCancel, onSaved }: FormProps) {
     };
     setErrors(found);
     if (!found.name && !found.description)
-      save.mutate({ name: name.trim(), description: description.trim() || null });
+      // This callback is skipped once the form is gone, so a slow save never closes a newer form.
+      save.mutate({ name: name.trim(), description: description.trim() || null }, { onSuccess: onClose });
   };
 
   return (
@@ -251,7 +263,7 @@ function CategoryForm({ category, onCancel, onSaved }: FormProps) {
         </p>
       ) : null}
       <div className="actions">
-        <button type="button" className="btn" onClick={onCancel}>
+        <button type="button" className="btn" onClick={onClose}>
           Cancel
         </button>
         <button type="submit" className="btn btn-primary" disabled={save.isPending}>

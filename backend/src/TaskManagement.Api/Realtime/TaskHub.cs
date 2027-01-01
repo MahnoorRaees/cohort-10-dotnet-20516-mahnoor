@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using TaskManagement.Api.Data;
 using TaskManagement.Api.Extensions;
 using TaskManagement.Api.Logging;
+using TaskManagement.Api.Security;
 
 namespace TaskManagement.Api.Realtime;
 
@@ -18,11 +20,13 @@ public sealed class TaskHub : Hub
     public const string AdminsGroup = "admins";
 
     private readonly IRealtimeConnections _connections;
+    private readonly AppDbContext _db;
     private readonly ILogger<TaskHub> _logger;
 
-    public TaskHub(IRealtimeConnections connections, ILogger<TaskHub> logger)
+    public TaskHub(IRealtimeConnections connections, AppDbContext db, ILogger<TaskHub> logger)
     {
         _connections = connections ?? throw new ArgumentNullException(nameof(connections));
+        _db = db ?? throw new ArgumentNullException(nameof(db));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -35,6 +39,17 @@ public sealed class TaskHub : Hub
         var userId = user.GetUserId();
 
         _connections.Add(Context, userId);
+
+        // The token was checked before the connection was registered. If it was revoked in between,
+        // CloseAll did not see this connection, so check again now that it can.
+        if (!await TokenRevocationValidator.IsTokenStillValidAsync(user, _db, Context.ConnectionAborted))
+        {
+            _connections.Remove(Context.ConnectionId);
+            _logger.RevokedTokenRejected();
+            Context.Abort();
+            return;
+        }
+
         await Groups.AddToGroupAsync(Context.ConnectionId, UserGroup(userId), Context.ConnectionAborted);
         if (user.IsInRole(AuthenticationExtensions.AdminRole))
         {

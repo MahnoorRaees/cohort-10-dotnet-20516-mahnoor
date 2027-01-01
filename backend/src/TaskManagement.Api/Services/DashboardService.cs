@@ -171,7 +171,7 @@ public sealed class DashboardService : IDashboardService
             .Where(t => t.AssignedToUserId == userId && t.Status != TaskItemStatus.Completed)
             .OrderBy(t => t.DueDate == null)
             .ThenBy(t => t.DueDate)
-            .ThenByDescending(t => t.Priority)
+            .ThenByDescending(TaskOrdering.PriorityRank)
             .ThenBy(t => t.Id)
             .Take(UpNextSize)
             .Select(t => new { t.Id, t.Title, t.Status, t.Priority, t.DueDate })

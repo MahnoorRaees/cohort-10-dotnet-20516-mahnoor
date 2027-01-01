@@ -72,6 +72,7 @@ export function useLiveUpdates(userId: number | undefined): LiveStatus {
         if (stopped) return;
         attempts = 0;
         setStatus('live');
+        refreshTaskViews(queryClient, 'all'); // changes made before the connection opened were not pushed
       } catch {
         if (stopped) return;
         setStatus('offline');
