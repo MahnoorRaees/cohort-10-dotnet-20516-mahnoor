@@ -99,6 +99,8 @@ A web-based task management system for organising, assigning and tracking tasks.
 [Watch the demo](docs/demo/taskora-demo-english.mp4) (4:09): the whole app, recorded while running with sample
 data, with voice-over and subtitles. If GitHub does not play the file, use **Download raw file** on its page.
 
+The same demo is also available [in dark mode](docs/demo/taskora-demo-english-dark.mp4) (4:09).
+
 ## Screenshots
 
 | Admin dashboard | User dashboard |
@@ -442,7 +444,7 @@ First-time SonarQube setup (admin password, token) is in
 ├── docs/
 │   ├── ARCHITECTURE.md       Diagrams: system, pipeline, ER model, auth flow
 │   ├── DEMO.md               Step-by-step demo script with sample data
-│   ├── demo/                 Demo video
+│   ├── demo/                 Demo videos, light and dark
 │   ├── screenshots/          Images used in this README
 │   └── adr/                  Architecture Decision Records
 ├── scripts/
