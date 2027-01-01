@@ -163,6 +163,28 @@ describe('ProfilePage', () => {
     expect(loadSession()).toBeNull();
   });
 
+  it('does not let an unfinished change protect the next session', async () => {
+    signInAs(sara);
+    const change = deferred();
+    base({
+      'POST /api/users/me/password': () => change.response,
+      'POST /api/auth/login': () => json({ ...authResponse(sara), token: 'second-session' }),
+    });
+    renderApp('/profile');
+    await submitNewPassword();
+    const [logOut] = screen.getAllByRole('button', { name: 'Log out' });
+    await userEvent.click(logOut as HTMLElement);
+    await userEvent.type(await screen.findByLabelText('Email'), 'sara@example.com');
+    await userEvent.type(screen.getByLabelText('Password'), 'Password123');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    await waitFor(() => expect(loadSession()?.token).toBe('second-session'));
+
+    // The first session's password change is still waiting, but this 401 is about the new session.
+    rejectToken('second-session');
+    expect(loadSession()).toBeNull();
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+  });
+
   it('clears the current password after a wrong one and waits when rate limited', async () => {
     signInAs(sara);
     let calls = 0;
