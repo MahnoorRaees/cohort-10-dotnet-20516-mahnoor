@@ -39,14 +39,22 @@ describe('live updates', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Live');
   });
 
+  it('refreshes once connected, as earlier changes were not pushed', async () => {
+    const { keys } = setup();
+    expect(keys()).toEqual([]);
+    await act(async () => {});
+    expect(keys()).toEqual(['["tasks"]', '["dashboard"]', '["task"]']);
+  });
+
   it('opens nothing when nobody is signed in', () => {
     setup({ userId: undefined });
     expect(fakeHubs).toHaveLength(0);
   });
 
   it('refetches the lists, the dashboard and each changed task once per batch', async () => {
-    const { keys } = setup();
+    const { keys, invalidate } = setup();
     await act(async () => {});
+    invalidate.mockClear(); // the refresh on connect
 
     act(() => {
       hub().emit(TASK_CHANGED, { taskId: 7, kind: 'Updated' });
@@ -60,8 +68,9 @@ describe('live updates', () => {
   });
 
   it('ignores messages that are not task changes', async () => {
-    const { keys } = setup();
+    const { keys, invalidate } = setup();
     await act(async () => {});
+    invalidate.mockClear(); // the refresh on connect
 
     act(() => {
       hub().emit(TASK_CHANGED, { taskId: '7', kind: 'Updated' });
@@ -85,8 +94,9 @@ describe('live updates', () => {
   });
 
   it('shows Reconnecting, then refreshes everything it may have missed', async () => {
-    const { keys } = setup();
+    const { keys, invalidate } = setup();
     await act(async () => {});
+    invalidate.mockClear(); // the refresh on connect
 
     act(() => hub().dropAndReconnect());
     expect(screen.getByRole('status')).toHaveTextContent('Reconnecting');
@@ -97,7 +107,7 @@ describe('live updates', () => {
   });
 
   it('shows Offline when the connection drops for good, and keeps trying', async () => {
-    setup();
+    const { keys, invalidate } = setup();
     await act(async () => {});
     const connection = hub();
 
@@ -110,8 +120,10 @@ describe('live updates', () => {
 
     // The server is back: the following attempt succeeds.
     connection.failStart = false;
+    invalidate.mockClear();
     await act(async () => vi.advanceTimersByTime(retryDelay({ previousRetryCount: 1 })));
     expect(screen.getByRole('status')).toHaveTextContent('Live');
+    expect(keys()).toEqual(['["tasks"]', '["dashboard"]', '["task"]']);
   });
 
   it('closes the connection on sign-out', async () => {

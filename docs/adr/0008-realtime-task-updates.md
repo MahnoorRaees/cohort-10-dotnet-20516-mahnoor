@@ -27,7 +27,8 @@ other way. A live connection also outlives the request that opened it, so token 
   disabled, because they would keep the token in the URL for the whole connection. The browser client
   logs nothing, because its log lines can include the URL.
 - **Revocation reaches open connections.** A password change or account removal closes that user's
-  connections at once. A connection also ends when its token expires (`CloseOnAuthenticationExpiration`).
+  connections at once. The hub checks the token again after it registers a connection, so one that is
+  opening at that moment is closed too. A connection also ends when its token expires (`CloseOnAuthenticationExpiration`).
   When the web app loses its connection, it checks `GET /api/users/me`, so a revoked session signs out
   immediately.
 - **Best effort.** A failed push is logged and never fails the request that saved the change. Clients

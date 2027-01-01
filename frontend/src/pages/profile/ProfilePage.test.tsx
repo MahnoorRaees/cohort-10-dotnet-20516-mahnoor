@@ -1,6 +1,7 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { UNAUTHORIZED_EVENT } from '../../api/client';
 import { loadSession } from '../../auth/session';
 import { authResponse, json, mockApi, problem, renderApp, sara, signInAs } from '../../test/utils';
 
@@ -25,6 +26,23 @@ function base(extra: Parameters<typeof mockApi>[0] = {}) {
     ...extra,
   });
 }
+
+/** A response the test sends when it is ready. */
+function deferred() {
+  let send!: (response: Response) => void;
+  const response = new Promise<Response>((resolve) => (send = resolve));
+  return { response, send };
+}
+
+async function submitNewPassword() {
+  await userEvent.type(await screen.findByLabelText('Current password'), 'Password123');
+  await userEvent.type(screen.getByLabelText('New password'), 'NewPass456');
+  await userEvent.type(screen.getByLabelText('Confirm new password'), 'NewPass456');
+  await userEvent.click(screen.getByRole('button', { name: 'Change password' }));
+}
+
+const rejectToken = (token: string) =>
+  act(() => void window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT, { detail: token })));
 
 describe('ProfilePage', () => {
   it('shows the account and a summary of the tasks', async () => {
@@ -58,6 +76,21 @@ describe('ProfilePage', () => {
     expect(screen.getByRole('link', { name: 'Your profile, Sara Khan' })).toBeInTheDocument();
   });
 
+  it('keeps what was typed while the name was being saved', async () => {
+    signInAs(sara);
+    const save = deferred();
+    base({ 'PUT /api/users/me': () => save.response });
+    renderApp('/profile');
+    const name = await screen.findByLabelText('Full name');
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Sara Khan');
+    await userEvent.click(screen.getByRole('button', { name: 'Save name' }));
+    await userEvent.type(name, ' Malik');
+    save.send(json({ ...sara, fullName: 'Sara Khan' }));
+    expect(await screen.findByText('Your name was saved.')).toBeInTheDocument();
+    expect(name).toHaveValue('Sara Khan Malik');
+  });
+
   it('checks the new password before sending it', async () => {
     signInAs(sara);
     const fetchMock = base();
@@ -89,6 +122,45 @@ describe('ProfilePage', () => {
     expect(sent).toEqual({ currentPassword: 'Password123', newPassword: 'NewPass456' });
     expect(loadSession()?.token).toBe('brand-new-token');
     expect(screen.getByLabelText('New password')).toHaveValue('');
+  });
+
+  it('stays signed in when the old token is rejected before the new one arrives', async () => {
+    signInAs(sara);
+    const change = deferred();
+    base({ 'POST /api/users/me/password': () => change.response });
+    renderApp('/profile');
+    await submitNewPassword();
+    rejectToken('token-for-2');
+    expect(loadSession()).not.toBeNull();
+
+    change.send(json({ ...authResponse(sara), token: 'brand-new-token' }));
+    expect(await screen.findByText(/Every other device has been signed out/)).toBeInTheDocument();
+    expect(loadSession()?.token).toBe('brand-new-token');
+  });
+
+  it('signs out when the token is rejected and the password change fails', async () => {
+    signInAs(sara);
+    const change = deferred();
+    base({ 'POST /api/users/me/password': () => change.response });
+    renderApp('/profile');
+    await submitNewPassword();
+    rejectToken('token-for-2');
+    change.send(problem(500, 'Server error.'));
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+    expect(loadSession()).toBeNull();
+  });
+
+  it('does not bring the session back when the user signs out during the change', async () => {
+    signInAs(sara);
+    const change = deferred();
+    base({ 'POST /api/users/me/password': () => change.response });
+    renderApp('/profile');
+    await submitNewPassword();
+    const [logOut] = screen.getAllByRole('button', { name: 'Log out' }); // sidebar and top bar
+    await userEvent.click(logOut as HTMLElement);
+    await act(async () => change.send(json({ ...authResponse(sara), token: 'brand-new-token' })));
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+    expect(loadSession()).toBeNull();
   });
 
   it('clears the current password after a wrong one and waits when rate limited', async () => {

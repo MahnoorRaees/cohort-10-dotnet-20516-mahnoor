@@ -27,6 +27,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // The API client raises this when the server rejects the token (expired, password changed, user removed).
   // It names the rejected token: a 401 for a token that is no longer the current one is ignored.
   const currentToken = useRef(session?.token ?? null);
+  // While a password change is pending the server may already reject the old token, before the answer
+  // with the new one arrives. That rejection is remembered here and only counts if the change fails.
+  const rotation = useRef<{ rejected: boolean } | null>(null);
   useEffect(() => {
     currentToken.current = session?.token ?? null;
   }, [session]);
@@ -35,7 +38,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // A request sent with no token names null, so it cannot end a session that has one.
       const rejected = event instanceof CustomEvent ? (event.detail as string | null) : currentToken.current;
       if (rejected !== currentToken.current) return;
-      signOut('expired');
+      if (rotation.current) rotation.current.rejected = true;
+      else signOut('expired');
     };
     window.addEventListener(UNAUTHORIZED_EVENT, handler);
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, handler);
@@ -98,9 +102,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession((current) => (current ? { ...current, user } : current));
   }, []);
 
-  const replaceSession = useCallback((response: AuthResponse) => {
-    setSession(saveSession(response));
-  }, []);
+  const rotateSession = useCallback(
+    async (request: () => Promise<AuthResponse>) => {
+      const id = attempt.current;
+      const current = { rejected: false };
+      rotation.current = current;
+      try {
+        const response = await request();
+        // A sign-out (or another sign-in) while the request was pending wins over its answer.
+        if (id !== attempt.current) throw new Error('The session ended before the change finished.');
+        const next = saveSession(response);
+        currentToken.current = next.token;
+        setSession(next);
+      } catch (error) {
+        if (current.rejected && id === attempt.current) signOut('expired');
+        throw error;
+      } finally {
+        if (rotation.current === current) rotation.current = null;
+      }
+    },
+    [signOut],
+  );
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -111,10 +133,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signUp,
       signOut,
       updateUser,
-      replaceSession,
+      rotateSession,
       clearNotice: () => setNotice(null),
     }),
-    [session, notice, signIn, signUp, signOut, updateUser, replaceSession],
+    [session, notice, signIn, signUp, signOut, updateUser, rotateSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

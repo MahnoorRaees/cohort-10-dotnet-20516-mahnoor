@@ -1,7 +1,11 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using TaskManagement.Api.Entities;
 using TaskManagement.Api.Realtime;
+using TaskManagement.Api.Services;
+using TaskManagement.Tests.TestHelpers;
 
 namespace TaskManagement.Tests.Realtime;
 
@@ -44,6 +48,35 @@ public sealed class RealtimeUnitTests
 
         Assert.Equal(0, registry.CloseAll(5));
         connection.Verify(c => c.Abort(), Times.Never);
+    }
+
+    [Theory]
+    [InlineData(2, false)] // current token
+    [InlineData(1, true)] // revoked after the handshake, before the hub registered the connection
+    public async Task Hub_ChecksTheTokenAgainOnceTheConnectionIsRegistered(int tokenVersion, bool aborted)
+    {
+        using var db = TestDbContextFactory.Create();
+        db.Users.Add(new User { Id = 7, FullName = "Sara", Email = "sara@test.com", PasswordHash = "x", TokenVersion = 2 });
+        await db.SaveChangesAsync();
+        var connection = Connection("c1");
+        connection.SetupGet(c => c.User).Returns(new ClaimsPrincipal(new ClaimsIdentity(
+            [
+                new Claim(AuthClaimTypes.UserId, "7"),
+                new Claim(AuthClaimTypes.Role, "User"),
+                new Claim(AuthClaimTypes.TokenVersion, tokenVersion.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            ],
+            "Test")));
+        var groups = new Mock<IGroupManager>();
+        var registry = new RealtimeConnections(NullLogger<RealtimeConnections>.Instance);
+        using var hub = new TaskHub(registry, db, NullLogger<TaskHub>.Instance) { Context = connection.Object, Groups = groups.Object };
+
+        await hub.OnConnectedAsync();
+
+        connection.Verify(c => c.Abort(), aborted ? Times.Once : Times.Never);
+        groups.Verify(
+            g => g.AddToGroupAsync("c1", TaskHub.UserGroup(7), It.IsAny<CancellationToken>()),
+            aborted ? Times.Never : Times.Once);
+        Assert.Equal(aborted ? 0 : 1, registry.CloseAll(7));
     }
 
     [Fact]
