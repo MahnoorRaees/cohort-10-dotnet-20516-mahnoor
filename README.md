@@ -96,7 +96,7 @@ A web-based task management system for organising, assigning and tracking tasks.
 
 [![Taskora demo video, a project by Mahnoor Raees](docs/demo/poster.webp)](docs/demo/taskora-demo-english.mp4)
 
-[Watch the demo](docs/demo/taskora-demo-english.mp4) (4:04): the whole app, recorded while running with sample
+[Watch the demo](docs/demo/taskora-demo-english.mp4) (4:09): the whole app, recorded while running with sample
 data, with voice-over and subtitles. If GitHub does not play the file, use **Download raw file** on its page.
 
 ## Screenshots
