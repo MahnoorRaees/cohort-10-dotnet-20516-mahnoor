@@ -18,6 +18,20 @@ public sealed class RealtimeUnitTests
         return context;
     }
 
+    /// <summary>A connection of user 7 whose token carries the given version.</summary>
+    private static Mock<HubCallerContext> SignedInConnection(string id, int tokenVersion)
+    {
+        var connection = Connection(id);
+        connection.SetupGet(c => c.User).Returns(new ClaimsPrincipal(new ClaimsIdentity(
+            [
+                new Claim(AuthClaimTypes.UserId, "7"),
+                new Claim(AuthClaimTypes.Role, "User"),
+                new Claim(AuthClaimTypes.TokenVersion, tokenVersion.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            ],
+            "Test")));
+        return connection;
+    }
+
     [Fact]
     public void CloseAll_AbortsOnlyThatUsersConnections_Once()
     {
@@ -58,14 +72,7 @@ public sealed class RealtimeUnitTests
         using var db = TestDbContextFactory.Create();
         db.Users.Add(new User { Id = 7, FullName = "Sara", Email = "sara@test.com", PasswordHash = "x", TokenVersion = 2 });
         await db.SaveChangesAsync();
-        var connection = Connection("c1");
-        connection.SetupGet(c => c.User).Returns(new ClaimsPrincipal(new ClaimsIdentity(
-            [
-                new Claim(AuthClaimTypes.UserId, "7"),
-                new Claim(AuthClaimTypes.Role, "User"),
-                new Claim(AuthClaimTypes.TokenVersion, tokenVersion.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-            ],
-            "Test")));
+        var connection = SignedInConnection("c1", tokenVersion);
         var groups = new Mock<IGroupManager>();
         var registry = new RealtimeConnections(NullLogger<RealtimeConnections>.Instance);
         using var hub = new TaskHub(registry, db, NullLogger<TaskHub>.Instance) { Context = connection.Object, Groups = groups.Object };
@@ -77,6 +84,27 @@ public sealed class RealtimeUnitTests
             g => g.AddToGroupAsync("c1", TaskHub.UserGroup(7), It.IsAny<CancellationToken>()),
             aborted ? Times.Never : Times.Once);
         Assert.Equal(aborted ? 0 : 1, registry.CloseAll(7));
+    }
+
+    [Fact]
+    public async Task Hub_ForgetsAConnectionThatFailsWhileOpening()
+    {
+        using var db = TestDbContextFactory.Create();
+        db.Users.Add(new User { Id = 7, FullName = "Sara", Email = "sara@test.com", PasswordHash = "x", TokenVersion = 2 });
+        await db.SaveChangesAsync();
+        var groups = new Mock<IGroupManager>();
+        groups.Setup(g => g.AddToGroupAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("The connection is gone."));
+        var registry = new RealtimeConnections(NullLogger<RealtimeConnections>.Instance);
+        using var hub = new TaskHub(registry, db, NullLogger<TaskHub>.Instance)
+        {
+            Context = SignedInConnection("c1", tokenVersion: 2).Object,
+            Groups = groups.Object,
+        };
+
+        await Assert.ThrowsAsync<InvalidOperationException>(hub.OnConnectedAsync);
+
+        Assert.Equal(0, registry.CloseAll(7));
     }
 
     [Fact]

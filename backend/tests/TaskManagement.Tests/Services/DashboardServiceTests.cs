@@ -177,6 +177,8 @@ public sealed class DashboardServiceTests : IDisposable
     {
         var kept = AddTask(_db, "Kept", AdminId, assignedTo: AliceId);
         var removed = AddTask(_db, "Removed", AdminId, assignedTo: BobId);
+        AddTask(_db, "Left behind", AdminId, assignedTo: BobId);
+        AddTask(_db, "Done before leaving", AdminId, assignedTo: BobId, status: TaskItemStatus.Completed);
         AddActivity(kept.Id, AliceId, ActivityAction.Created, "Task created", Now.UtcDateTime.AddHours(-2));
         AddActivity(removed.Id, BobId, ActivityAction.Created, "Task created", Now.UtcDateTime.AddHours(-1));
         _db.Tasks.Remove(_db.Tasks.Single(t => t.Id == removed.Id));
@@ -189,6 +191,7 @@ public sealed class DashboardServiceTests : IDisposable
 
         Assert.Equal(2, overview.Users.Total);
         Assert.DoesNotContain(overview.Workload, w => w.UserId == BobId);
+        Assert.Equal(1, overview.UnassignedOpen); // "Left behind" has no owner any more
         var entry = Assert.Single(overview.RecentActivity);
         Assert.Equal("Kept", entry.TaskTitle);
         Assert.Equal("Created", entry.Action);
