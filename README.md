@@ -21,6 +21,7 @@ A web-based task management system for organising, assigning and tracking tasks.
 
 ## Contents
 - [Features](#features)
+- [Demo video](#demo-video)
 - [Screenshots](#screenshots)
 - [Quick start (Docker, one command)](#quick-start-docker-one-command)
 - [Local development](#local-development)
@@ -84,6 +85,13 @@ A web-based task management system for organising, assigning and tracking tasks.
 - 🔒 **Session safety**: token in `sessionStorage` only, automatic sign-out on expiry or any `401`,
   strict Content-Security-Policy, self-hosted fonts, safe return-to-page after sign-in
   ([ADR-0007](docs/adr/0007-frontend-session-and-csp.md))
+
+## Demo video
+
+[![Taskora demo video, a project by Mahnoor Raees](docs/demo/poster.webp)](docs/demo/taskora-demo-english.mp4)
+
+[Watch the demo](docs/demo/taskora-demo-english.mp4) (4:04): the whole app, recorded while running with sample
+data, with voice-over and subtitles. If GitHub does not play the file, use **Download raw file** on its page.
 
 ## Screenshots
 
@@ -428,6 +436,7 @@ First-time SonarQube setup (admin password, token) is in
 ├── docs/
 │   ├── ARCHITECTURE.md       Diagrams: system, pipeline, ER model, auth flow
 │   ├── DEMO.md               Step-by-step demo script with sample data
+│   ├── demo/                 Demo video
 │   ├── screenshots/          Images used in this README
 │   └── adr/                  Architecture Decision Records
 ├── scripts/
