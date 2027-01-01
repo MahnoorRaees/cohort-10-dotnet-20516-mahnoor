@@ -53,10 +53,11 @@ A React 19 single-page app built with Vite and TypeScript (strict). It talks to 
 frontend/src/
 ├── api/          Fetch wrapper (token header, ProblemDetails -> ApiError, 401 -> sign out) + typed endpoints
 ├── auth/         Session storage, AuthProvider, useAuth, route guards (RequireAuth, RequireAdmin)
-├── layout/       App shell: sidebar, top bar, mobile tab bar
+├── layout/       App shell: top navigation, mobile tab bar
+├── scene/        The marble run: the plan of each move (marbles.ts), the canvas (stage.ts), rendered pictures
 ├── realtime/     Live updates: SignalR connection, useLiveUpdates (refetch on taskChanged), status badge
 ├── pages/        One folder per screen (auth, dashboard, tasks, profile, admin)
-├── components/   Small shared pieces (Icon, Avatar, TextField, PasswordField, ThemeButton)
+├── components/   Small shared pieces (Icon, Avatar, Marble, TextField, PasswordField, ThemeButton)
 ├── theme/        System / Light / Dark appearance
 ├── lib/          Pure helpers: validation that mirrors the API, formatting, safe redirects, task filters <-> URL
 └── styles/       Design tokens (light-dark() colours), base and layout styles

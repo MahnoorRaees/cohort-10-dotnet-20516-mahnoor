@@ -62,14 +62,20 @@ A web-based task management system for organising, assigning and tracking tasks.
 **Web app (React 19 + TypeScript)**
 - 🔑 **Sign in / create account** with live password rules, Show/Hide password, Caps Lock warning,
   server field errors shown on the right field, and a countdown when the API rate-limits sign-in
-- 🧭 **App shell**: sidebar (icon rail on tablets, tab bar on phones), breadcrumb, Admin-only links
-- 📊 **Two dashboards, by role**. Both start with status counts, completion rate, due today / next 7 days
-  and tasks by priority (`/api/dashboard/stats`). Then:
-  - **Admin dashboard** (`/api/dashboard/admin`, Admin only): people (admins / users, new in the last
+- 🔵 **The marble run**: the dashboard opens on a 3D marble run where every marble is a task. It waits at the
+  top while pending, rolls down the track while in progress and lands in the bowl when completed; overdue
+  tasks add a red marble. When a count changes, by you or by a teammate, the marble rolls to its new place.
+  Each number is a link to those tasks, and the animation rests when the device asks for reduced motion
+- 🧭 **App shell**: navigation on top (tab bar on phones), Admin-only links
+- 📊 **Two dashboards, by role**. Both show status counts, completion rate, due today / next 7 days
+  and tasks by priority (`/api/dashboard/stats`). On top of that:
+  - **Admin dashboard** (`/api/dashboard/admin`, Admin only): what is overdue, rolling now and next to
+    roll, with buttons to start or complete a task on the spot; people (admins / users, new in the last
     7 days), open tasks nobody owns, **workload per person** (open, in progress, overdue, done in 7 days,
     busiest first; each row opens that person's tasks) and the team's recent activity
   - **User dashboard** (`/api/dashboard/me`): assigned to me / created by me / done in 7 days, **Up next**
-    (my open tasks: overdue first, then by due date and priority) and recent activity on my tasks
+    (my open tasks: overdue first, then by due date and priority, each with a Start or Complete button) and
+    recent activity on my tasks
 - ⚡ **Live updates (SignalR)**: when someone creates, edits, moves or deletes a task you can see, your
   board, list, task page and dashboard update within a moment, without a reload. A badge in the top bar
   shows Live / Reconnecting / Offline. Only signals travel; the data is re-read through the API with every
@@ -97,7 +103,7 @@ data, with voice-over and subtitles. If GitHub does not play the file, use **Dow
 
 | Admin dashboard | User dashboard |
 |---|---|
-| ![Admin dashboard: stats, team, workload per person and recent activity](docs/screenshots/dashboard-admin.webp) | ![User dashboard: stats, my work, up next and recent activity](docs/screenshots/dashboard-user.webp) |
+| ![Admin dashboard: the marble run, tasks to move along, team, workload per person and recent activity](docs/screenshots/dashboard-admin.webp) | ![User dashboard: the marble run, up next, recent activity and my work](docs/screenshots/dashboard-user.webp) |
 
 | Kanban board | Smart quick-add |
 |---|---|
@@ -109,7 +115,7 @@ data, with voice-over and subtitles. If GitHub does not play the file, use **Dow
 
 | Sign in | Phone, dark mode |
 |---|---|
-| ![Sign-in page](docs/screenshots/login.webp) | <img src="docs/screenshots/phone-dark.webp" alt="User dashboard on a phone in dark mode" width="300"> |
+| ![Sign-in page beside the marble run](docs/screenshots/login.webp) | <img src="docs/screenshots/phone-dark.webp" alt="User dashboard on a phone in dark mode" width="300"> |
 
 The screenshots use sample data. A walk-through for a live demo is in [docs/DEMO.md](docs/DEMO.md).
 

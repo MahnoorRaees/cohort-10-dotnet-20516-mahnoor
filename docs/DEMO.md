@@ -32,19 +32,19 @@ one story: an admin plans the work, a user does it, and both see it change live.
 | # | Who | Do | Point out |
 |---|---|---|---|
 | 1 | — | Open the sign-in page. Press **Create account** and try a short password. | Validation on both sides. Everyone who registers is a **User**; there is one seeded Admin. Sign-in is rate limited (10 per minute per IP). |
-| 2 | Admin | Sign in. | **Admin dashboard**: team stats, open tasks with no owner, workload per person (busiest first), recent activity across the team. |
+| 2 | Admin | Sign in. Press **Complete** on a task under *Rolling now*. | **Admin dashboard**: every marble is a task, and the completed one rolls into the bowl. Below it: team stats, open tasks with no owner, workload per person (busiest first), recent activity across the team. |
 | 3 | Admin | Click **Sara Ali** in Workload. | The task list opens filtered to her tasks. Filters live in the URL, so a filtered view can be shared. |
 | 4 | Sara | Sign in, in the second window. | **My dashboard**: only her own work, **Up next** with the most urgent first, and no team data. |
 | 5 | Admin | On **Tasks**, type `Review the sprint demo friday !high #Development` in Quick add, choose nothing else and press **Add**. Then open the task, press **Edit** and assign it to Sara. | Quick add shows how it reads the line before saving. Editing records each change in the history. |
 | 6 | Sara | Watch her window. | The task appears without a reload (SignalR), and the **Live** dot shows the connection. |
-| 7 | Sara | Open **Tasks**, Board view. Drag *Review the sprint demo* to **In progress**. | Kanban board. The admin's dashboard and board update by themselves. |
+| 7 | Sara | Open **Tasks**, Board view. Drag *Review the sprint demo* to **In progress**. | Kanban board. The admin's board updates by itself, and on the admin's dashboard a marble rolls out of the queue. |
 | 8 | Sara | Open the task. | Detail page with the full **activity history**: who created, assigned and moved it, with old and new values. Sara can change the status of a task assigned to her, but cannot delete it, because she did not create it. |
 | 9 | Sara | Open `/admin` in the address bar. | Not available: the Admin pages and the `/api/dashboard/admin` endpoint return **403** for a User. |
 | 10 | Admin | On **Tasks**, filter by a status and press **Export CSV**. Open the file in a spreadsheet. | Only the filtered tasks; no email addresses; a title that starts with `=` stays text (CSV-injection guard). |
 | 11 | Admin | Press **Import CSV** and choose the file you exported. | Every row is checked first. Rows with a past due date are listed with the reason and left out; the rest are created through the API. |
 | 12 | Admin | **Admin → Users**: remove Usman. **Admin → Categories**: add one. | Soft delete: Usman is signed out everywhere at once and his data stays in the database. |
 | 13 | Sara | **Profile**: change the password. | Every older session of hers stops working (token revocation). |
-| 14 | — | Switch to dark mode (the screen icon) and narrow the window to phone size. | System, light and dark themes; the sidebar becomes a bottom bar. |
+| 14 | — | Switch to dark mode (the screen icon) and narrow the window to phone size. | System, light and dark themes; the navigation becomes a bottom bar. |
 
 ## 3. Behind the scenes (if asked)
 
